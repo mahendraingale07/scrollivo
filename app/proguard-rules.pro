@@ -1,0 +1,1 @@
+-keep class com.scrollivo.app.data.** { *; }

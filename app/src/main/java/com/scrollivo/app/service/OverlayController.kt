@@ -1,0 +1,217 @@
+package com.scrollivo.app.service
+
+import android.content.Context
+import android.graphics.Color
+import android.graphics.PixelFormat
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.WindowManager
+import android.widget.LinearLayout
+import android.widget.TextView
+import com.scrollivo.app.domain.Platform
+import kotlin.math.abs
+
+/**
+ * Floating counter + quick-details panel, drawn as TYPE_ACCESSIBILITY_OVERLAY windows owned by the
+ * accessibility service (so no separate "display over other apps" permission is needed).
+ * Plain Views, not Compose: smaller memory footprint and no lifecycle plumbing inside a service.
+ * Styles from the design board: this implements "Compact Circle (default)" only.
+ */
+class OverlayController(
+    private val context: Context,
+    private val stateProvider: () -> State,
+    private val onOpenApp: () -> Unit
+) {
+    data class State(
+        val total: Int,
+        val perPlatform: Map<Platform, Int>,
+        val trackedPlatforms: List<Platform>,
+        val sessionMs: Long,
+        val goalLabel: String?
+    )
+
+    private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
+    private val density = context.resources.displayMetrics.density
+    private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private fun dp(v: Int) = (v * density).toInt()
+
+    private var bubble: TextView? = null
+    private var bubbleLp: WindowManager.LayoutParams? = null
+    private var panel: LinearLayout? = null
+    private var dismissedForVisit = false
+
+    val isShowing: Boolean get() = bubble != null
+
+    fun resetDismissal() { dismissedForVisit = false }
+
+    fun show() {
+        if (dismissedForVisit || bubble != null) return
+        val size = dp(52)
+        val dm = context.resources.displayMetrics
+        val tv = TextView(context).apply {
+            gravity = Gravity.CENTER
+            setTextColor(Color.WHITE)
+            setTypeface(typeface, Typeface.BOLD)
+            textSize = 15f
+            contentDescription = "Scrollivo short-video counter"
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(Color.BLACK)
+                setStroke(dp(2), LIME)
+            }
+        }
+        val lp = WindowManager.LayoutParams(
+            size, size,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.START
+            x = dm.widthPixels - size - dp(8)
+            y = (dm.heightPixels * 0.35f).toInt()
+        }
+        attachDrag(tv, lp)
+        try {
+            wm.addView(tv, lp)
+            bubble = tv
+            bubbleLp = lp
+            update()
+        } catch (e: Exception) {
+            bubble = null
+            bubbleLp = null
+        }
+    }
+
+    fun hide() {
+        closePanel()
+        bubble?.let { runCatching { wm.removeView(it) } }
+        bubble = null
+        bubbleLp = null
+    }
+
+    /** Refreshes the bubble text (and the panel if it is open). */
+    fun update() {
+        val s = stateProvider()
+        bubble?.text = if (s.total > 999) "999+" else s.total.toString()
+        if (panel != null) { closePanel(); openPanel() }
+    }
+
+    private fun attachDrag(v: View, lp: WindowManager.LayoutParams) {
+        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
+        v.setOnTouchListener { _, ev ->
+            when (ev.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    downX = ev.rawX; downY = ev.rawY; startX = lp.x; startY = lp.y; moved = false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val dx = ev.rawX - downX; val dy = ev.rawY - downY
+                    if (!moved && (abs(dx) > slop || abs(dy) > slop)) moved = true
+                    if (moved) {
+                        val dm = context.resources.displayMetrics
+                        lp.x = (startX + dx).toInt().coerceIn(0, dm.widthPixels - lp.width)
+                        lp.y = (startY + dy).toInt().coerceIn(0, dm.heightPixels - lp.height)
+                        runCatching { wm.updateViewLayout(v, lp) }
+                        if (panel != null) closePanel()
+                    }
+                }
+                MotionEvent.ACTION_UP -> if (!moved) { if (panel == null) openPanel() else closePanel() }
+            }
+            true
+        }
+    }
+
+    private fun openPanel() {
+        val lp0 = bubbleLp ?: return
+        val s = stateProvider()
+        val dm = context.resources.displayMetrics
+        val width = dp(280)
+        val p = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(22).toFloat()
+                setColor(SURFACE)
+                setStroke(dp(1), 0x66C5FF4A)
+            }
+        }
+        p.addView(label("Scrollivo", LIME, 13f, bold = true))
+        p.addView(label("Today's scrolling (estimated)", Color.WHITE, 17f, bold = true).also { it.setPadding(0, dp(2), 0, dp(10)) })
+        s.trackedPlatforms.forEach { pl ->
+            p.addView(row("${pl.displayName} ${pl.shortLabel}", (s.perPlatform[pl] ?: 0).toString(), LIME))
+        }
+        p.addView(row("Total", s.total.toString(), LIME, bold = true))
+        p.addView(row("Session time", formatMinutes(s.sessionMs), Color.WHITE))
+        s.goalLabel?.let { p.addView(row("Daily goal", it, Color.WHITE)) }
+
+        val buttons = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(14), 0, 0)
+        }
+        buttons.addView(button("Open Scrollivo", filled = true) { closePanel(); onOpenApp() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f))
+        buttons.addView(View(context), LinearLayout.LayoutParams(dp(8), 1))
+        buttons.addView(button("Minimize", filled = false) { closePanel() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        p.addView(buttons)
+        p.addView(label("Hide for this visit", 0xFF9A9A9A.toInt(), 12f).also {
+            it.gravity = Gravity.CENTER
+            it.setPadding(0, dp(12), 0, 0)
+            it.setOnClickListener { dismissedForVisit = true; hide() }
+        })
+
+        val x = (lp0.x + lp0.width - width).coerceIn(dp(8), dm.widthPixels - width - dp(8))
+        val estHeight = dp(330)
+        val below = lp0.y + lp0.height + dp(8)
+        val y = if (below + estHeight > dm.heightPixels) (lp0.y - estHeight).coerceAtLeast(dp(24)) else below
+        val lp = WindowManager.LayoutParams(
+            width, WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply { gravity = Gravity.TOP or Gravity.START; this.x = x; this.y = y }
+        try { wm.addView(p, lp); panel = p } catch (e: Exception) { panel = null }
+    }
+
+    private fun closePanel() {
+        panel?.let { runCatching { wm.removeView(it) } }
+        panel = null
+    }
+
+    private fun label(text: String, color: Int, sp: Float, bold: Boolean = false) = TextView(context).apply {
+        this.text = text; setTextColor(color); textSize = sp
+        if (bold) setTypeface(typeface, Typeface.BOLD)
+    }
+
+    private fun row(left: String, right: String, rightColor: Int, bold: Boolean = false) = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        setPadding(0, dp(5), 0, dp(5))
+        addView(label(left, Color.WHITE, 14f, bold), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(label(right, rightColor, 15f, bold = true))
+    }
+
+    private fun button(text: String, filled: Boolean, onClick: () -> Unit) = TextView(context).apply {
+        this.text = text
+        gravity = Gravity.CENTER
+        textSize = 13f
+        setTypeface(typeface, Typeface.BOLD)
+        setPadding(dp(8), dp(12), dp(8), dp(12))
+        setTextColor(if (filled) Color.BLACK else LIME)
+        background = GradientDrawable().apply {
+            cornerRadius = dp(24).toFloat()
+            if (filled) setColor(LIME) else { setColor(Color.TRANSPARENT); setStroke(dp(1), LIME) }
+        }
+        setOnClickListener { onClick() }
+    }
+
+    private fun formatMinutes(ms: Long): String {
+        val m = ms / 60_000
+        return if (m < 1) "<1m" else if (m < 60) "${m}m" else "${m / 60}h ${m % 60}m"
+    }
+
+    private companion object {
+        val LIME = 0xFFC5FF4A.toInt()
+        val SURFACE = 0xFF111111.toInt()
+    }
+}

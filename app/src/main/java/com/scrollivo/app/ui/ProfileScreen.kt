@@ -1,0 +1,106 @@
+package com.scrollivo.app.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.scrollivo.app.domain.Platform
+
+fun openSettings(context: Context, action: String) {
+    try {
+        context.startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (e: ActivityNotFoundException) {
+        context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    }
+}
+
+@Composable
+fun PermissionsCard(vm: MainViewModel) {
+    val ctx = LocalContext.current
+    val usage by vm.hasUsageAccess.collectAsStateWithLifecycle()
+    val counter by vm.counterEnabled.collectAsStateWithLifecycle()
+    ScrollivoCard {
+        SectionTitle("Permissions")
+        StatRow("Usage Access (required)", if (usage) "On" else "Off", if (usage) Sc.Lime else Sc.TextSecondary)
+        Secondary("Lets Scrollivo see which app is open and for how long, so it can measure your time.")
+        if (!usage) SecondaryButton("Open Usage Access settings") { openSettings(ctx, Settings.ACTION_USAGE_ACCESS_SETTINGS) }
+
+        HorizontalDivider(color = Sc.Outline)
+        StatRow("Short-video counter (optional)", if (counter) "On" else "Off", if (counter) Sc.Lime else Sc.TextSecondary)
+        Secondary(
+            "Uses Android Accessibility to identify Reels and Shorts feed items and show the floating counter. While a tracked app is open, it inspects a bounded accessibility hierarchy, including visible labels and descriptions. " +
+                "Temporary candidate labels are hashed in memory and discarded; labels are not saved or sent. The service does not capture images or audio. Counts are estimates; the feature is experimental."
+        )
+        if (!counter) SecondaryButton("Open Accessibility settings") { openSettings(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS) }
+    }
+}
+
+@Composable
+fun ProfileScreen(vm: MainViewModel, onOpenLab: () -> Unit) {
+    val settings by vm.settings.collectAsStateWithLifecycle()
+    var confirmDelete by remember { mutableStateOf(false) }
+
+    ScreenScaffold {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LogoMark(48.dp)
+            Column {
+                Text("Scrollivo User", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+                Secondary("Guest mode · data stays on this device")
+            }
+        }
+
+        PermissionsCard(vm)
+
+        ScrollivoCard {
+            SectionTitle("Tracking")
+            Platform.entries.forEach { p ->
+                ToggleRow("Track ${p.displayName}", checked = settings.isTracked(p)) { v ->
+                    vm.update {
+                        when (p) {
+                            Platform.INSTAGRAM -> it.copy(trackInstagram = v)
+                            Platform.YOUTUBE -> it.copy(trackYoutube = v)
+                            Platform.TIKTOK -> it.copy(trackTiktok = v)
+                        }
+                    }
+                }
+            }
+            ToggleRow("Floating counter", "Small draggable bubble while a tracked app is open", settings.overlayEnabled) { v -> vm.update { it.copy(overlayEnabled = v) } }
+        }
+
+        ScrollivoCard {
+            SectionTitle("Privacy")
+            Secondary("Stored on this device: app usage sessions, estimated short-video counts and your settings. The optional accessibility service temporarily inspects visible labels and descriptions in a bounded hierarchy while tracked apps are open; it uses an in-memory hash to detect item changes and does not save or upload those labels. It does not capture images, audio or screen recordings. No accounts, ads or analytics SDKs.")
+        }
+
+        ScrollivoCard {
+            SectionTitle("Detection lab")
+            Secondary("For testing the counter. Shows a live, in-memory log of which scroll events matched, using view ids and class names only. Never saved or uploaded.")
+            ToggleRow("Enable detection lab", checked = settings.detectionLab) { v -> vm.update { it.copy(detectionLab = v) } }
+            if (settings.detectionLab) SecondaryButton("Open detection log", onClick = onOpenLab)
+        }
+
+        ScrollivoCard {
+            SectionTitle("Your data")
+            Secondary("Deletes Scrollivo's recorded sessions and counts. Android's own usage history isn't affected.")
+            SecondaryButton("Delete all my data") { confirmDelete = true }
+        }
+
+        Secondary("Scrollivo 0.2.0")
+    }
+
+    if (confirmDelete) AlertDialog(
+        onDismissRequest = { confirmDelete = false },
+        title = { Text("Delete all data?") },
+        text = { Text("This removes all sessions and counts Scrollivo has recorded. It can't be undone.") },
+        confirmButton = { TextButton(onClick = { vm.deleteAllData(); confirmDelete = false }) { Text("Delete") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+    )
+}
