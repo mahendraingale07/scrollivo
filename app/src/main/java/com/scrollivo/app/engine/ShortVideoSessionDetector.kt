@@ -7,14 +7,21 @@ import com.scrollivo.app.domain.Platform
  * Candidate identity is ephemeral and must never be persisted as a video id.
  */
 class ShortVideoSessionDetector(
-    private val stabilizationMs: Long = 600L
+    private val stabilizationMs: Long = 600L,
+    private val transitionEvidenceWindowMs: Long = 1_800L
 ) {
     enum class State { OUTSIDE_FEED, FEED_DETECTED, CANDIDATE_STABILIZING, ACTIVE_VIDEO, FEED_UNAVAILABLE, APP_EXITED }
 
     data class Observation(
         val feedDetected: Boolean,
         val candidateKey: String?,
-        val nowMs: Long
+        val nowMs: Long,
+        /** Stable adapter/page index reported by the full-screen viewer's scroll event. */
+        val stablePageIndex: Int? = null,
+        /** First visible index, used only to establish the current page when no baseline exists. */
+        val firstVisiblePageIndex: Int? = null,
+        /** Scroll event originated in the identified full-screen viewer's scrollable page list. */
+        val viewerScrollObserved: Boolean = false
     )
 
     data class Result(val state: State, val increment: Int = 0, val reason: String)
@@ -24,6 +31,12 @@ class ShortVideoSessionDetector(
     private var candidateKey: String? = null
     private var candidateSince = 0L
     private var candidateSamples = 0
+    private var candidatePosition: Int? = null
+    private var activePosition: Int? = null
+    private var transitionPosition: Int? = null
+    private var transitionPositionAt = 0L
+    private var viewerScrollTransitionAt: Long? = null
+    private var candidateHasViewerScrollEvidence = false
     private var feedSeen = false
 
     fun observe(platform: Platform, observation: Observation): Result {
@@ -33,29 +46,89 @@ class ShortVideoSessionDetector(
         if (this.platform != platform) reset(platform)
 
         if (!observation.feedDetected) {
-            candidateKey = null
-            candidateSamples = 0
+            clearCandidate()
+            clearTransitionEvidence()
             if (!feedSeen) return Result(State.OUTSIDE_FEED, reason = "feed_not_detected")
             return Result(State.FEED_UNAVAILABLE, reason = "feed_temporarily_unavailable")
         }
 
         val enteringFeed = !feedSeen
         feedSeen = true
+
+        val stablePosition = observation.stablePageIndex?.takeIf { it >= 0 }
+        val firstVisiblePosition = observation.firstVisiblePageIndex?.takeIf { it >= 0 }
+        if (activeKey != null && observation.viewerScrollObserved) {
+            viewerScrollTransitionAt = observation.nowMs
+        }
+        if (activeKey != null && activePosition == null) {
+            activePosition = firstVisiblePosition ?: stablePosition
+        }
+        if (activeKey != null && stablePosition != null) {
+            if (stablePosition == activePosition) {
+                clearTransitionEvidence()
+            } else {
+                transitionPosition = stablePosition
+                transitionPositionAt = observation.nowMs
+                viewerScrollTransitionAt = null
+            }
+        }
+        val confirmedTransitionPosition = transitionPosition
+            ?.takeIf {
+                activePosition != null &&
+                    it != activePosition &&
+                    observation.nowMs >= transitionPositionAt &&
+                    observation.nowMs - transitionPositionAt <= transitionEvidenceWindowMs
+            }
+        if (transitionPosition != null && confirmedTransitionPosition == null) {
+            clearTransitionEvidence()
+        }
+        val confirmedViewerScrollTransitionAt = viewerScrollTransitionAt
+            ?.takeIf {
+                activeKey != null &&
+                    observation.nowMs >= it &&
+                    observation.nowMs - it <= transitionEvidenceWindowMs
+            }
+        if (viewerScrollTransitionAt != null && confirmedViewerScrollTransitionAt == null) {
+            viewerScrollTransitionAt = null
+        }
+
         val key = observation.candidateKey?.takeIf { it.isNotBlank() }
             ?: run {
-                candidateKey = null
-                candidateSamples = 0
+                clearCandidate()
                 return Result(if (enteringFeed) State.FEED_DETECTED else State.FEED_UNAVAILABLE, reason = "no_active_item_evidence")
             }
 
         if (activeKey == key) {
-            candidateKey = null
-            candidateSamples = 0
+            clearCandidate()
             return Result(State.ACTIVE_VIDEO, reason = "same_active_item")
         }
 
-        if (candidateKey != key) {
+        val candidatePosition = if (activeKey == null) {
+            stablePosition ?: firstVisiblePosition
+                ?: this.candidatePosition.takeIf { this.candidateKey == key }
+        } else {
+            confirmedTransitionPosition ?: activePosition.takeIf { confirmedViewerScrollTransitionAt != null }
+        }
+        val candidateHasViewerScrollEvidence =
+            activeKey != null && confirmedTransitionPosition == null && confirmedViewerScrollTransitionAt != null
+        if (
+            platform != Platform.YOUTUBE &&
+            activeKey != null &&
+            confirmedTransitionPosition == null &&
+            confirmedViewerScrollTransitionAt == null
+        ) {
+            clearCandidate()
+            return Result(State.ACTIVE_VIDEO, reason = "content_change_without_page_transition")
+        }
+
+        if (
+            candidateKey != key ||
+            this.candidatePosition != candidatePosition ||
+            this.candidateHasViewerScrollEvidence != candidateHasViewerScrollEvidence
+        ) {
             candidateKey = key
+            this.candidatePosition = candidatePosition
+            this.candidateHasViewerScrollEvidence = candidateHasViewerScrollEvidence
             candidateSince = observation.nowMs
             candidateSamples = 1
             return Result(State.CANDIDATE_STABILIZING, reason = "candidate_started")
@@ -67,16 +140,42 @@ class ShortVideoSessionDetector(
         }
 
         activeKey = key
-        candidateKey = null
-        candidateSamples = 0
+        activePosition = candidatePosition ?: activePosition
+        clearCandidate()
+        clearTransitionEvidence()
         return Result(State.ACTIVE_VIDEO, increment = 1, reason = if (enteringFeed) "initial_item_confirmed" else "new_item_confirmed")
+    }
+
+    private fun clearCandidate() {
+        candidateKey = null
+        candidatePosition = null
+        candidateHasViewerScrollEvidence = false
+        candidateSamples = 0
+    }
+
+    private fun clearTransitionEvidence() {
+        transitionPosition = null
+        transitionPositionAt = 0L
+        viewerScrollTransitionAt = null
+    }
+
+    /** True while this platform still has a confirmed item in the current viewing session. */
+    fun hasConfirmedActiveSession(platform: Platform): Boolean =
+        this.platform == platform && feedSeen && activeKey != null
+
+    /** Drops an unconfirmed transition while preserving the last confirmed active item. */
+    fun evidenceUnavailable(): Result {
+        clearCandidate()
+        clearTransitionEvidence()
+        return Result(State.FEED_UNAVAILABLE, reason = "evidence_unavailable")
     }
 
     fun feedExited(): Result {
         feedSeen = false
         activeKey = null
-        candidateKey = null
-        candidateSamples = 0
+        activePosition = null
+        clearCandidate()
+        clearTransitionEvidence()
         return Result(State.OUTSIDE_FEED, reason = "feed_exited")
     }
 
@@ -92,8 +191,9 @@ class ShortVideoSessionDetector(
     private fun reset(platform: Platform?) {
         this.platform = platform
         activeKey = null
-        candidateKey = null
-        candidateSamples = 0
+        activePosition = null
+        clearCandidate()
+        clearTransitionEvidence()
         candidateSince = 0L
         feedSeen = false
     }

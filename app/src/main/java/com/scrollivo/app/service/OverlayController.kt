@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.util.Log
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -80,9 +81,11 @@ class OverlayController(
             bubble = tv
             bubbleLp = lp
             update()
+            Log.d(DETECTOR_TAG, "Counter bubble attached")
         } catch (e: Exception) {
             bubble = null
             bubbleLp = null
+            Log.e(DETECTOR_TAG, "Counter bubble could not be attached", e)
         }
     }
 
@@ -211,6 +214,7 @@ class OverlayController(
     }
 
     private companion object {
+        const val DETECTOR_TAG = "SCROLLIVO_VIDEO_DETECTOR"
         val LIME = 0xFFC5FF4A.toInt()
         val SURFACE = 0xFF111111.toInt()
     }
