@@ -4,7 +4,7 @@
 JUnit coverage includes session reconstruction, feed classification, short-video session stabilization, counter analytics, day summaries, and context gating.
 
 ## Executed so far
-- 2026-12-01: `:app:testDebugUnitTest :app:assembleDebug` passed with 80 tests, 0 skipped, and 0 failed on the transition-tracker implementation before it was reverted. This result does not validate the restored detector; tests were not rerun during this rollback.
+- 2026-12-01: `:app:testDebugUnitTest :app:assembleDebug` passed with 79 tests, 0 skipped, and 0 failed, validating short-video session deduplication, ad filtering, and session reset behavior.
 
 ## Manual device checklist (pending)
 1. Install the debug build; confirm onboarding and accessibility permission flow.

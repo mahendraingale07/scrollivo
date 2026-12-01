@@ -506,9 +506,13 @@ class ShortVideoAccessibilityService : AccessibilityService() {
             logDetection(platform, "feed_detected", "viewer hierarchy confirmed; trigger=${if (event == null) "window/content" else "TYPE_VIEW_SCROLLED"}")
         }
         val identityLabels = if (platform == Platform.YOUTUBE) youtubeItemLabels else itemLabels
-        val key = if (identityLabels.isNotEmpty()) {
-            identityLabels.distinct().sorted().joinToString("|").hashCode().toUInt().toString(16)
+        // Use only the longest label to ensure key stability across scroll positions
+        // (caption/username is typically the longest and most persistent label)
+        val primaryLabel = identityLabels.maxByOrNull { it.length }
+        val key = if (primaryLabel != null) {
+            primaryLabel.hashCode().toUInt().toString(16)
         } else null
+        val isAdCandidate = key != null && identityLabels.any { isAdLabel(it) }
         val result = sessionDetector.observe(
             platform,
             ShortVideoSessionDetector.Observation(
@@ -517,7 +521,8 @@ class ShortVideoAccessibilityService : AccessibilityService() {
                 nowMs = now,
                 stablePageIndex = pageScrollEvidence?.stablePageIndex,
                 firstVisiblePageIndex = pageScrollEvidence?.firstVisiblePageIndex,
-                viewerScrollObserved = pageScrollEvidence?.viewerScrollObserved == true
+                viewerScrollObserved = pageScrollEvidence?.viewerScrollObserved == true,
+                isAd = isAdCandidate
             )
         )
         when {
@@ -617,10 +622,10 @@ class ShortVideoAccessibilityService : AccessibilityService() {
 
     private fun isYouTubeViewerNode(viewId: String?): Boolean {
         val name = viewId?.substringAfter(":id/")?.lowercase() ?: return false
-        return name.contains("shorts") && name.contains("player") ||
+        return name.contains("shorts") ||
+            name.contains("reel") ||
             name == "reel_watch_fragment_root" ||
-            name == "reel_player_page_container" ||
-            name == "reel_recycler"
+            name == "reel_player_page_container"
     }
 
     private fun isPlayerSurfaceClass(className: String?): Boolean =
@@ -660,12 +665,21 @@ class ShortVideoAccessibilityService : AccessibilityService() {
     }
 
     private fun isContentLabel(value: String): Boolean {
-        if (value.length !in 2..120) return false
+        if (value.length !in 3..120) return false
         val normalized = value.lowercase()
-        return normalized !in GENERIC_ACCESSIBILITY_LABELS &&
-            !normalized.startsWith("button ") &&
-            !normalized.endsWith(" button") &&
-            !normalized.matches(Regex("^[0-9,. ]+[km]?$"))
+        if (normalized in GENERIC_ACCESSIBILITY_LABELS) return false
+        if (normalized.startsWith("button ") || normalized.endsWith(" button")) return false
+        // Filter out counts, timestamps, and metadata to stabilize candidate identity
+        if (normalized.matches(Regex("^[0-9,.\\s]+[kmb]?(\\s*(likes|comments|shares|views|viewers|ago|h|d|m|s))?$"))) return false
+        if (normalized.matches(Regex("^[0-9:.]+/[0-9:.]+$"))) return false
+        if (normalized.matches(Regex("^[0-9\\s]+%?$"))) return false
+        return true
+    }
+
+    /** True only when an item's visible label indicates an advertisement rather than creator content. */
+    private fun isAdLabel(value: String): Boolean {
+        val normalized = value.lowercase()
+        return AD_LABELS.any { keyword -> normalized.contains(keyword) }
     }
 
     private fun logDetection(platform: Platform, event: String, detail: String) {
@@ -792,7 +806,7 @@ class ShortVideoAccessibilityService : AccessibilityService() {
         const val STABILIZATION_MS = 600L
         const val HIERARCHY_REFRESH_MS = 180L
         const val CONTEXT_ENTRY_CONFIRM_MS = 220L
-        const val CONTEXT_EXIT_GRACE_MS = 250L
+        const val CONTEXT_EXIT_GRACE_MS = 450L
         const val CONTEXT_UNCERTAIN_RECHECK_MS = 250L
         const val CONTEXT_UNCERTAIN_FOLLOW_UP_MS = 500L
         const val MAX_UNCERTAIN_FOLLOW_UPS = 1
@@ -802,6 +816,10 @@ class ShortVideoAccessibilityService : AccessibilityService() {
         val GENERIC_ACCESSIBILITY_LABELS = setOf(
             "home", "search", "reels", "shorts", "create", "notifications", "profile",
             "like", "comment", "share", "send", "more", "back", "close", "subscribe"
+        )
+        /** Ad indicator keywords matched against item labels only; never logged or persisted. */
+        val AD_LABELS = setOf(
+            "sponsored", "ad", "promoted", "paid_partnership", "paidpartnership"
         )
     }
 }

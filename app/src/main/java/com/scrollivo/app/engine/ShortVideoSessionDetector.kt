@@ -21,7 +21,9 @@ class ShortVideoSessionDetector(
         /** First visible index, used only to establish the current page when no baseline exists. */
         val firstVisiblePageIndex: Int? = null,
         /** Scroll event originated in the identified full-screen viewer's scrollable page list. */
-        val viewerScrollObserved: Boolean = false
+        val viewerScrollObserved: Boolean = false,
+        /** True when the observed candidate is an advertisement and must not be counted. */
+        val isAd: Boolean = false
     )
 
     data class Result(val state: State, val increment: Int = 0, val reason: String)
@@ -37,6 +39,8 @@ class ShortVideoSessionDetector(
     private var transitionPositionAt = 0L
     private var viewerScrollTransitionAt: Long? = null
     private var candidateHasViewerScrollEvidence = false
+    /** Item keys already counted in the current feed visit; re-watching them does not increase the count. */
+    private val watchedKeys = mutableSetOf<String>()
     private var feedSeen = false
 
     fun observe(platform: Platform, observation: Observation): Result {
@@ -50,6 +54,11 @@ class ShortVideoSessionDetector(
             clearTransitionEvidence()
             if (!feedSeen) return Result(State.OUTSIDE_FEED, reason = "feed_not_detected")
             return Result(State.FEED_UNAVAILABLE, reason = "feed_temporarily_unavailable")
+        }
+
+        if (observation.isAd) {
+            clearCandidate()
+            return Result(state(), increment = 0, reason = "ad_skipped")
         }
 
         val enteringFeed = !feedSeen
@@ -139,6 +148,14 @@ class ShortVideoSessionDetector(
             return Result(State.CANDIDATE_STABILIZING, reason = "candidate_stabilizing")
         }
 
+        if (key in watchedKeys) {
+            activeKey = key
+            activePosition = candidatePosition ?: activePosition
+            clearCandidate()
+            clearTransitionEvidence()
+            return Result(State.ACTIVE_VIDEO, increment = 0, reason = "already_watched")
+        }
+        watchedKeys += key
         activeKey = key
         activePosition = candidatePosition ?: activePosition
         clearCandidate()
@@ -174,6 +191,7 @@ class ShortVideoSessionDetector(
         feedSeen = false
         activeKey = null
         activePosition = null
+        watchedKeys.clear()
         clearCandidate()
         clearTransitionEvidence()
         return Result(State.OUTSIDE_FEED, reason = "feed_exited")
@@ -192,6 +210,7 @@ class ShortVideoSessionDetector(
         this.platform = platform
         activeKey = null
         activePosition = null
+        watchedKeys.clear()
         clearCandidate()
         clearTransitionEvidence()
         candidateSince = 0L

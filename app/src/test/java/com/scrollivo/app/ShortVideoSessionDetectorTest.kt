@@ -23,7 +23,30 @@ class ShortVideoSessionDetectorTest {
             nowMs = at,
             stablePageIndex = stablePageIndex,
             firstVisiblePageIndex = firstVisiblePageIndex,
-            viewerScrollObserved = viewerScrollObserved
+            viewerScrollObserved = viewerScrollObserved,
+            isAd = false
+        )
+    )
+
+    private fun observeWithAd(
+        detector: ShortVideoSessionDetector,
+        platform: Platform = Platform.INSTAGRAM,
+        key: String?,
+        at: Long,
+        feed: Boolean = true,
+        stablePageIndex: Int? = null,
+        firstVisiblePageIndex: Int? = null,
+        viewerScrollObserved: Boolean = false
+    ) = detector.observe(
+        platform,
+        ShortVideoSessionDetector.Observation(
+            feedDetected = feed,
+            candidateKey = key,
+            nowMs = at,
+            stablePageIndex = stablePageIndex,
+            firstVisiblePageIndex = firstVisiblePageIndex,
+            viewerScrollObserved = viewerScrollObserved,
+            isAd = true
         )
     )
 
@@ -98,13 +121,37 @@ class ShortVideoSessionDetectorTest {
         assertEquals(1, observe(detector, key = "item-d", at = 3_100).increment)
     }
 
-    @Test fun returningToPreviouslySeenItemCountsAsAnotherViewingSession() {
+    @Test fun returningToPreviouslySeenItemIsNotRecountedInSameSession() {
         val detector = ShortVideoSessionDetector()
         confirmFirst(detector)
         assertEquals(0, observe(detector, key = "item-b", at = 2_000, stablePageIndex = 1).increment)
         assertEquals(1, observe(detector, key = "item-b", at = 2_600).increment)
         assertEquals(0, observe(detector, key = "item-a", at = 3_000, stablePageIndex = 0).increment)
-        assertEquals(1, observe(detector, key = "item-a", at = 3_600).increment)
+        assertEquals(0, observe(detector, key = "item-a", at = 3_600).increment)
+    }
+
+    @Test fun adItemsAreNotCounted() {
+        val detector = ShortVideoSessionDetector()
+        confirmFirst(detector)
+        assertEquals(0, observeWithAd(detector, key = "sponsored-item", at = 2_000, stablePageIndex = 1).increment)
+        assertEquals(0, observeWithAd(detector, key = "sponsored-item", at = 2_600, stablePageIndex = 1).increment)
+        assertEquals(0, observe(detector, key = "item-b", at = 3_000, stablePageIndex = 1).increment)
+        assertEquals(1, observe(detector, key = "item-b", at = 3_700, stablePageIndex = 1).increment)
+    }
+
+    @Test fun realItemAfterAdIsStillCounted() {
+        val detector = ShortVideoSessionDetector()
+        assertEquals(0, observeWithAd(detector, key = "ad-item", at = 1_000, stablePageIndex = 0).increment)
+        assertEquals(0, observe(detector, key = "item-a", at = 2_000, stablePageIndex = 0).increment)
+        assertEquals(1, observe(detector, key = "item-a", at = 2_600, stablePageIndex = 0).increment)
+    }
+
+    @Test fun feedExitResetsWatchedKeys() {
+        val detector = ShortVideoSessionDetector()
+        confirmFirst(detector)
+        detector.feedExited()
+        assertEquals(0, observe(detector, key = "item-a", at = 3_000, stablePageIndex = 0).increment)
+        assertEquals(1, observe(detector, key = "item-a", at = 3_600, stablePageIndex = 0).increment)
     }
 
     @Test fun youtubeChangedViewerItemCountsAfterCandidateStabilizesWithoutScrollIndexes() {
