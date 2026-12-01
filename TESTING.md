@@ -4,7 +4,7 @@
 JUnit coverage includes session reconstruction, feed classification, short-video session stabilization, counter analytics, day summaries, and context gating.
 
 ## Executed so far
-- 2026-12-01: `:app:testDebugUnitTest :app:assembleDebug` passed with 79 tests, 0 skipped, and 0 failed, validating short-video session deduplication, ad filtering, and session reset behavior.
+- 2026-12-02: `:app:testDebugUnitTest :app:assembleDebug` passed with 85 tests, 0 skipped, and 0 failed, validating short-video session deduplication, ad filtering, session reset behavior, and page-index fallback identity for unlabeled videos.
 
 ## Manual device checklist (pending)
 1. Install the debug build; confirm onboarding and accessibility permission flow.

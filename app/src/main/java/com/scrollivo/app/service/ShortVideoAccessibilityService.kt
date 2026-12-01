@@ -511,7 +511,13 @@ class ShortVideoAccessibilityService : AccessibilityService() {
         val primaryLabel = identityLabels.maxByOrNull { it.length }
         val key = if (primaryLabel != null) {
             primaryLabel.hashCode().toUInt().toString(16)
-        } else null
+        } else if (pageScrollEvidence?.stablePageIndex != null) {
+            // Fallback identity for videos with no readable labels: use stable page index.
+            // Same page index in the same feed visit is deduplicated by watchedKeys.
+            "page:${pageScrollEvidence.stablePageIndex}"
+        } else {
+            null
+        }
         val isAdCandidate = key != null && identityLabels.any { isAdLabel(it) }
         val result = sessionDetector.observe(
             platform,

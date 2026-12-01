@@ -257,4 +257,67 @@ class ShortVideoSessionDetectorTest {
         assertEquals(0, observe(detector, key = "item-a", at = 1_000, stablePageIndex = 0).increment)
         assertEquals(1, observe(detector, key = "item-a", at = 1_600).increment)
     }
+
+    @Test fun pageIndexFallbackCountsUnlabeledItemOncePerSession() {
+        val detector = ShortVideoSessionDetector()
+        // Same unlabeled page index (stablePageIndex=5), service generates "page:5" fallback key
+        assertEquals(0, observe(detector, key = "page:5", at = 1_000, stablePageIndex = 5).increment)
+        assertEquals(1, observe(detector, key = "page:5", at = 1_600, stablePageIndex = 5).increment)
+        // Repeated evidence for same page index is not recounted
+        assertEquals(0, observe(detector, key = "page:5", at = 2_000, stablePageIndex = 5).increment)
+        assertEquals(0, observe(detector, key = "page:5", at = 2_500, stablePageIndex = 5).increment)
+    }
+
+    @Test fun pageIndexFallbackCountsDifferentPagesSeparately() {
+        val detector = ShortVideoSessionDetector()
+        assertEquals(0, observe(detector, key = "page:0", at = 1_000, stablePageIndex = 0).increment)
+        assertEquals(1, observe(detector, key = "page:0", at = 1_600, stablePageIndex = 0).increment)
+        // Different unlabeled page index is a new item
+        assertEquals(0, observe(detector, key = "page:1", at = 2_000, stablePageIndex = 1).increment)
+        assertEquals(1, observe(detector, key = "page:1", at = 2_600, stablePageIndex = 1).increment)
+    }
+
+    @Test fun pageIndexFallbackDedupSurvivesLabelChange() {
+        val detector = ShortVideoSessionDetector()
+        // First with a label-based key on page 3
+        assertEquals(0, observe(detector, key = "labeled-item", at = 1_000, stablePageIndex = 3).increment)
+        assertEquals(1, observe(detector, key = "labeled-item", at = 1_600, stablePageIndex = 3).increment)
+        // Same page index but now unlabeled → service generates "page:3" fallback key
+        // Same page/video → no page transition → not recounted
+        assertEquals(0, observe(detector, key = "page:3", at = 2_000, stablePageIndex = 3).increment)
+        assertEquals("content_change_without_page_transition", observe(detector, key = "page:3", at = 2_600, stablePageIndex = 3).reason)
+        // New page index with a label → new item counted
+        assertEquals(0, observe(detector, key = "other-item", at = 3_000, stablePageIndex = 4).increment)
+        assertEquals(1, observe(detector, key = "other-item", at = 3_600, stablePageIndex = 4).increment)
+    }
+
+    @Test fun pageIndexFallbackIsClearedOnFeedExit() {
+        val detector = ShortVideoSessionDetector()
+        assertEquals(0, observe(detector, key = "page:7", at = 1_000, stablePageIndex = 7).increment)
+        assertEquals(1, observe(detector, key = "page:7", at = 1_600, stablePageIndex = 7).increment)
+        detector.feedExited()
+        // New feed visit: same unlabeled page index counts again
+        assertEquals(0, observe(detector, key = "page:7", at = 3_000, stablePageIndex = 7).increment)
+        assertEquals(1, observe(detector, key = "page:7", at = 3_600, stablePageIndex = 7).increment)
+    }
+
+    @Test fun nullKeyWithoutStablePageIndexIsNeverCounted() {
+        val detector = ShortVideoSessionDetector()
+        assertEquals(0, observe(detector, key = null, at = 1_000).increment)
+        assertEquals(0, observe(detector, key = null, at = 1_600).increment)
+        assertEquals(0, observe(detector, key = null, at = 2_200).increment)
+    }
+
+    @Test fun youtubeUnlabeledShortsCountedViaPageIndexFallback() {
+        val detector = ShortVideoSessionDetector()
+        // YouTube shorts with no readable labels, identified only by stable page index
+        // Service generates "page:0" / "page:1" fallback keys
+        assertEquals(0, observe(detector, Platform.YOUTUBE, key = "page:0", at = 1_000, stablePageIndex = 0).increment)
+        assertEquals(1, observe(detector, Platform.YOUTUBE, key = "page:0", at = 1_600, stablePageIndex = 0).increment)
+        // Same page index again → not recounted
+        assertEquals(0, observe(detector, Platform.YOUTUBE, key = "page:0", at = 2_000, stablePageIndex = 0).increment)
+        // New unlabeled page index → counted once
+        assertEquals(0, observe(detector, Platform.YOUTUBE, key = "page:1", at = 2_600, stablePageIndex = 1).increment)
+        assertEquals(1, observe(detector, Platform.YOUTUBE, key = "page:1", at = 3_200, stablePageIndex = 1).increment)
+    }
 }
