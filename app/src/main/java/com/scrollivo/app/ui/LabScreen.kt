@@ -20,7 +20,7 @@ fun LabScreen(onBack: () -> Unit) {
     val lines by DetectionLab.lines.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Sc.Black).statusBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Detection log", style = MaterialTheme.typography.headlineMedium, color = Sc.TextPrimary)
-        Secondary("Open Instagram Reels or YouTube Shorts to see feed detection, candidate stabilization, confirmed sessions, duplicate suppression and feed exit. Candidate labels and identities are never shown in this log. TikTok continues to show its estimated swipe matches.")
+        Secondary("Open Instagram or YouTube to see foreground and viewer-context states. Reels/Shorts must be confirmed before the bubble appears; context loss hides it after a short recheck, while unreadable hierarchy hides it immediately. Candidate stabilization, confirmed sessions and duplicate suppression are logged without candidate labels or identities. TikTok keeps its existing swipe estimate.")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SecondaryButton("Back", Modifier.weight(1f), onBack)
             SecondaryButton("Clear", Modifier.weight(1f)) { DetectionLab.clear() }

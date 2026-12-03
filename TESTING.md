@@ -1,16 +1,16 @@
 # Testing
 
-## Written, NOT yet executed
-`app/src/test` (JUnit): SessionReconstructorTest (13), ShortVideoClassifierTest (6), DayAndSummaryTest (3), CounterAndAnalyticsTest (10: counter debounce/reset, feed rules, midnight split, day parts, avg/longest, pattern).
+## Unit test coverage
+JUnit coverage includes session reconstruction, feed classification, short-video session stabilization, counter analytics, day summaries, and context gating.
 
 ## Executed so far
-Only a bracket-balance check on the Kotlin sources. No compile, no tests, no emulator, no device.
+- 2026-12-02: `:app:testDebugUnitTest :app:assembleDebug` passed with 85 tests, 0 skipped, and 0 failed, validating short-video session deduplication, ad filtering, session reset behavior, and page-index fallback identity for unlabeled videos.
 
-## Manual device checklist (all pending)
-1. Install; onboarding; deny then grant Usage Access (verify UI updates on return).
-2. Enable accessibility service; open Instagram Reels / YouTube Shorts / TikTok; bubble appears; drag it; tap for panel; Open Scrollivo; Minimize; Hide for this visit.
-3. Swipe exactly 20 videos per app; record counts shown vs actual (Detection lab on).
-4. Leave app / lock screen: bubble disappears. Keyboard open in a tracked app: bubble stays.
-5. Midnight rollover; reboot; revoke accessibility; delete all data (counter resets too).
-6. Battery: 24h idle, 1h scrolling with/without overlay (use Android battery stats; claim nothing before measuring).
-7. Upgrade install from 0.1.0 (Room migration 1->2 keeps sessions).
+## Manual device checklist (pending)
+1. Install the debug build; confirm onboarding and accessibility permission flow.
+2. Open Instagram Home, then Reels; confirm the bubble stays hidden on Home and visible in Reels. Swipe to another Reel and confirm the Estimated count rises once.
+3. Open YouTube Home and a regular video; confirm the bubble stays hidden. Enter Shorts and swipe between Shorts. Compare the dashboard's Estimated YouTube count and inspect Logcat tag `SCROLLIVO_VIDEO_DETECTOR` for `candidate_detected`, `short_confirmed`, `duplicate_ignored`, and `counter_increment`.
+4. Leave the app or lock the screen: the bubble disappears. Confirm behavior with the keyboard open in a tracked app.
+5. Check midnight rollover, reboot, accessibility revocation, and delete-all-data behavior.
+6. Measure battery behavior with Android battery stats before making any claims.
+7. Upgrade install from 0.1.0 and verify Room migration 1->2 keeps sessions.

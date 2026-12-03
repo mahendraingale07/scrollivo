@@ -11,6 +11,9 @@ import com.scrollivo.app.engine.*
 
 /** Manual DI: small enough that a framework would be overhead. */
 class AppContainer(app: Application) {
+    /** Keeps the in-memory active-item session across AccessibilityService reconnects. */
+    val shortVideoSessionDetector = ShortVideoSessionDetector()
+
     val prefs: SharedPreferences = app.getSharedPreferences("scrollivo", Context.MODE_PRIVATE)
     val settings = AppSettings(prefs)
     val db: AppDatabase = Room.databaseBuilder(app, AppDatabase::class.java, "scrollivo.db")
