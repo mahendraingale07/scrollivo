@@ -10,6 +10,8 @@ data class SettingsState(
     val trackInstagram: Boolean = true,
     val trackYoutube: Boolean = true,
     val trackTiktok: Boolean = true,
+    val trackSnapchat: Boolean = true,
+    val trackFacebook: Boolean = true,
     val overlayEnabled: Boolean = true,
     val timeGoalEnabled: Boolean = true,
     val timeLimitMin: Int = 120,
@@ -21,6 +23,8 @@ data class SettingsState(
         Platform.INSTAGRAM -> trackInstagram
         Platform.YOUTUBE -> trackYoutube
         Platform.TIKTOK -> trackTiktok
+        Platform.SNAPCHAT -> trackSnapchat
+        Platform.FACEBOOK -> trackFacebook
     }
 
     fun trackedPlatforms(): List<Platform> = Platform.entries.filter { isTracked(it) }
@@ -43,6 +47,8 @@ class AppSettings(private val prefs: SharedPreferences) {
         trackInstagram = prefs.getBoolean("track_ig", true),
         trackYoutube = prefs.getBoolean("track_yt", true),
         trackTiktok = prefs.getBoolean("track_tt", true),
+        trackSnapchat = prefs.getBoolean("track_sp", true),
+        trackFacebook = prefs.getBoolean("track_fb", true),
         overlayEnabled = prefs.getBoolean("overlay_enabled", true),
         timeGoalEnabled = prefs.getBoolean("time_goal_enabled", true),
         timeLimitMin = prefs.getInt("time_limit_min", 120),
@@ -57,6 +63,8 @@ class AppSettings(private val prefs: SharedPreferences) {
             .putBoolean("track_ig", s.trackInstagram)
             .putBoolean("track_yt", s.trackYoutube)
             .putBoolean("track_tt", s.trackTiktok)
+            .putBoolean("track_sp", s.trackSnapchat)
+            .putBoolean("track_fb", s.trackFacebook)
             .putBoolean("overlay_enabled", s.overlayEnabled)
             .putBoolean("time_goal_enabled", s.timeGoalEnabled)
             .putInt("time_limit_min", s.timeLimitMin)

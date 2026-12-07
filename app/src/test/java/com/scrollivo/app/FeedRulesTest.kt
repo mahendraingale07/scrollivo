@@ -110,6 +110,18 @@ class FeedRulesTest {
                 listOf("Comments")
             )
         )
+        assertTrue(
+            FeedRules.isShortFeedHierarchy(
+                Platform.YOUTUBE,
+                listOf(
+                    "com.google.android.youtube:id/reel_watch_fragment_root",
+                    "com.google.android.youtube:id/shorts_comments_list"
+                ),
+                listOf("android.support.v7.widget.RecyclerView", "android.view.SurfaceView"),
+                emptyList(),
+                playerSurfaceInShortsViewer = true
+            )
+        )
     }
 
     @Test fun instagramFeedRequiresReelsSpecificHierarchy() {
@@ -300,6 +312,82 @@ class FeedRulesTest {
                 ),
                 listOf("androidx.viewpager.widget.ViewPager", "androidx.recyclerview.widget.RecyclerView"),
                 listOf("Comments")
+            )
+        )
+    }
+
+    @Test fun snapchatSpotlightViewerIdsObservedOnDeviceAreRecognized() {
+        assertEquals(
+            FeedRules.ViewerEvidence.ACTIVE,
+            FeedRules.classifyShortFeedHierarchy(
+                Platform.SNAPCHAT,
+                listOf(
+                    "com.snapchat.android:id/spotlight_container",
+                    "com.snapchat.android:id/opera_viewer"
+                ),
+                listOf("android.widget.FrameLayout"),
+                emptyList()
+            )
+        )
+    }
+
+    @Test fun onlyObservedSnapchatSpotlightIdsQualifyAsStructuralMarkers() {
+        assertTrue(FeedRules.isSnapchatStrongSpotlightMarker("com.snapchat.android:id/spotlight_container"))
+        assertTrue(FeedRules.isSnapchatStrongSpotlightMarker("com.snapchat.android:id/opera_viewer"))
+        assertFalse(FeedRules.isSnapchatStrongSpotlightMarker("com.snapchat.android:id/sc_composer_cleared_card_ad_slug"))
+        assertFalse(FeedRules.isSnapchatStrongSpotlightMarker("com.snapchat.android:id/camera_capture_button"))
+        assertTrue(FeedRules.isSnapchatItemIdentityNode("com.snapchat.android:id/opera_viewer"))
+        assertFalse(FeedRules.isSnapchatItemIdentityNode("com.snapchat.android:id/spotlight_container"))
+        assertFalse(FeedRules.isSnapchatItemIdentityNode("com.snapchat.android:id/favorite"))
+    }
+
+    @Test fun snapchatAndFacebookAcceptFullscreenPagingEvidenceWithoutKnownIds() {
+        listOf(Platform.SNAPCHAT, Platform.FACEBOOK).forEach { platform ->
+            assertEquals(
+                platform.name,
+                FeedRules.ViewerEvidence.ACTIVE,
+                FeedRules.classifyShortFeedHierarchy(
+                    platform,
+                    listOf("com.example:id/0_resource_name_obfuscated"),
+                    listOf("androidx.viewpager2.widget.ViewPager2"),
+                    emptyList(),
+                    fullScreenPagingVideoViewer = true
+                )
+            )
+            assertEquals(
+                platform.name,
+                FeedRules.ViewerEvidence.ACTIVE,
+                FeedRules.classifyShortFeedHierarchy(
+                    platform,
+                    emptyList(),
+                    emptyList(),
+                    emptyList(),
+                    fullScreenPagingVideoViewer = true,
+                    structuralNonViewerViewIds = listOf("com.example:id/chat_list")
+                )
+            )
+        }
+    }
+
+    @Test fun knownSnapchatAndFacebookNonViewerScreensOverridePagingFallback() {
+        assertEquals(
+            FeedRules.ViewerEvidence.INACTIVE,
+            FeedRules.classifyShortFeedHierarchy(
+                Platform.SNAPCHAT,
+                listOf("com.snapchat.android:id/chat_list"),
+                listOf("androidx.viewpager2.widget.ViewPager2"),
+                emptyList(),
+                fullScreenPagingVideoViewer = true
+            )
+        )
+        assertEquals(
+            FeedRules.ViewerEvidence.INACTIVE,
+            FeedRules.classifyShortFeedHierarchy(
+                Platform.FACEBOOK,
+                listOf("com.facebook.katana:id/news_feed"),
+                listOf("androidx.viewpager.widget.ViewPager"),
+                emptyList(),
+                fullScreenPagingVideoViewer = true
             )
         )
     }

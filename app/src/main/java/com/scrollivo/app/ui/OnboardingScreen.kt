@@ -39,6 +39,8 @@ fun OnboardingScreen(vm: MainViewModel, onFinished: () -> Unit) {
                                         Platform.INSTAGRAM -> it.copy(trackInstagram = v)
                                         Platform.YOUTUBE -> it.copy(trackYoutube = v)
                                         Platform.TIKTOK -> it.copy(trackTiktok = v)
+                                        Platform.SNAPCHAT -> it.copy(trackSnapchat = v)
+                                        Platform.FACEBOOK -> it.copy(trackFacebook = v)
                                     }
                                 }
                             }

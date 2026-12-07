@@ -20,7 +20,7 @@ fun LabScreen(onBack: () -> Unit) {
     val lines by DetectionLab.lines.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().background(Sc.Black).statusBarsPadding().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Detection log", style = MaterialTheme.typography.headlineMedium, color = Sc.TextPrimary)
-        Secondary("Open Instagram or YouTube to see foreground and viewer-context states. Reels/Shorts must be confirmed before the bubble appears; context loss hides it after a short recheck, while unreadable hierarchy hides it immediately. Candidate stabilization, confirmed sessions and duplicate suppression are logged without candidate labels or identities. TikTok keeps its existing swipe estimate.")
+        Secondary("Open an installed, enabled supported app to see structural viewer and page-transition states. The service reads view IDs, class names, and scroll metadata only. Counts require a recognized viewer and a stabilized page transition; new platform ID rules remain experimental and unvalidated. No visible text or video identities are logged.")
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             SecondaryButton("Back", Modifier.weight(1f), onBack)
             SecondaryButton("Clear", Modifier.weight(1f)) { DetectionLab.clear() }

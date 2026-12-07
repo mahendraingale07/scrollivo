@@ -16,26 +16,19 @@ class CounterAndAnalyticsTest {
     private val min = 60_000L
 
     // ---- ShortVideoCounter
-    @Test fun firstFeedScrollCountsTwo() = assertEquals(2, ShortVideoCounter().onFeedScroll(ig, 1000))
-
-    @Test fun burstOfEventsFromOneSwipeCountsOnce() {
+    @Test fun uniquePageCounterIgnoresRepeatsBackwardForwardAndAds() {
         val c = ShortVideoCounter()
-        c.onFeedScroll(ig, 1000)
-        assertEquals(0, c.onFeedScroll(ig, 1100))
-        assertEquals(0, c.onFeedScroll(ig, 1300))
-        assertEquals(1, c.onFeedScroll(ig, 2000))
-    }
-
-    @Test fun switchingAppsStartsNewVisit() {
-        val c = ShortVideoCounter()
-        c.onFeedScroll(ig, 1000)
-        assertEquals(2, c.onFeedScroll(tt, 5000))
-    }
-
-    @Test fun resetStartsNewVisit() {
-        val c = ShortVideoCounter()
-        c.onFeedScroll(ig, 1000); c.reset()
-        assertEquals(2, c.onFeedScroll(ig, 9000))
+        assertEquals(1, c.onUniquePageVisit(tt, 0))
+        assertEquals(1, c.onUniquePageVisit(tt, 1))
+        assertEquals(0, c.onUniquePageVisit(tt, 0))
+        assertEquals(0, c.onUniquePageVisit(tt, 2, isAd = true))
+        assertEquals(0, c.onUniquePageVisit(tt, 2))
+        assertEquals(0, c.onUniquePageVisit(tt, 1))
+        c.onAppChanged(ig)
+        c.onAppChanged(tt)
+        assertEquals(1, c.onUniquePageVisit(tt, 0))
+        c.reset()
+        assertEquals(1, c.onUniquePageVisit(tt, 0))
     }
 
     // ---- FeedRules

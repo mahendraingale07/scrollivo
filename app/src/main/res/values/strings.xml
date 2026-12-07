@@ -2,5 +2,5 @@
 <resources>
     <string name="app_name">Scrollivo</string>
     <string name="accessibility_service_label">Scrollivo short-video counter</string>
-    <string name="accessibility_service_description">Scrollivo uses this service to estimate distinct Reels, Shorts and TikTok viewing sessions and show the floating counter. While a tracked app is open, it inspects a bounded accessibility hierarchy, including visible labels and descriptions. Candidate labels are hashed temporarily in memory, then discarded; they are not saved or sent. The service does not capture images, audio or screen recordings.</string>
+    <string name="accessibility_service_description">Scrollivo uses this service to estimate distinct short-video feed views and show the floating counter. While a supported app is open, it reads bounded view IDs and class names only. It does not read visible text or descriptions, capture images or audio, or transmit accessibility events. Counts are estimates and data stays on this device.</string>
 </resources>

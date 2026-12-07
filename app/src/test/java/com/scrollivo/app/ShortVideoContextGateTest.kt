@@ -60,6 +60,22 @@ class ShortVideoContextGateTest {
         assertFalse(gate.observe(true, 2_300).showCounter)
     }
 
+    @Test fun strongSnapchatSpotlightHierarchyShowsCounterImmediately() {
+        val gate = ShortVideoContextGate()
+        gate.foregroundChanged(Platform.SNAPCHAT)
+        val update = gate.observe(true, 1_000, immediate = true)
+        assertTrue(update.showCounter)
+        assertEquals(ShortVideoContextGate.State.SHORT_VIDEO_CONTEXT_DETECTED, update.state)
+    }
+
+    @Test fun exactYouTubeViewerEventCanConfirmContextImmediately() {
+        val gate = ShortVideoContextGate()
+        gate.foregroundChanged(Platform.YOUTUBE)
+        val update = gate.observe(true, 1_000, immediate = true)
+        assertTrue(update.showCounter)
+        assertEquals(ShortVideoContextGate.State.SHORT_VIDEO_CONTEXT_DETECTED, update.state)
+    }
+
     private fun activeGate(): ShortVideoContextGate {
         val gate = ShortVideoContextGate()
         gate.foregroundChanged(Platform.INSTAGRAM)

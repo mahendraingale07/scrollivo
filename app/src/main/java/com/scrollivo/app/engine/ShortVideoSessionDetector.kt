@@ -23,7 +23,9 @@ class ShortVideoSessionDetector(
         /** Scroll event originated in the identified full-screen viewer's scrollable page list. */
         val viewerScrollObserved: Boolean = false,
         /** True when the observed candidate is an advertisement and must not be counted. */
-        val isAd: Boolean = false
+        val isAd: Boolean = false,
+        /** Optional longer wait when a platform's structural ad marker arrives late. */
+        val minimumStabilizationMs: Long? = null
     )
 
     data class Result(val state: State, val increment: Int = 0, val reason: String)
@@ -33,18 +35,19 @@ class ShortVideoSessionDetector(
     private var candidateKey: String? = null
     private var candidateSince = 0L
     private var candidateSamples = 0
+    private var candidateMinimumStabilizationMs = stabilizationMs
     private var candidatePosition: Int? = null
     private var activePosition: Int? = null
     private var transitionPosition: Int? = null
     private var transitionPositionAt = 0L
     private var viewerScrollTransitionAt: Long? = null
     private var candidateHasViewerScrollEvidence = false
-    /** Item keys already counted in the current feed visit; re-watching them does not increase the count. */
+    /** Counted or excluded item keys retained until the platform app visit ends. */
     private val watchedKeys = mutableSetOf<String>()
     private var feedSeen = false
 
     fun observe(platform: Platform, observation: Observation): Result {
-        if (platform !in setOf(Platform.INSTAGRAM, Platform.YOUTUBE)) {
+        if (platform !in setOf(Platform.INSTAGRAM, Platform.YOUTUBE, Platform.SNAPCHAT, Platform.FACEBOOK)) {
             return Result(state(), reason = "unsupported_platform")
         }
         if (this.platform != platform) reset(platform)
@@ -56,16 +59,26 @@ class ShortVideoSessionDetector(
             return Result(State.FEED_UNAVAILABLE, reason = "feed_temporarily_unavailable")
         }
 
-        if (observation.isAd) {
-            clearCandidate()
-            return Result(state(), increment = 0, reason = "ad_skipped")
-        }
-
         val enteringFeed = !feedSeen
         feedSeen = true
 
         val stablePosition = observation.stablePageIndex?.takeIf { it >= 0 }
         val firstVisiblePosition = observation.firstVisiblePageIndex?.takeIf { it >= 0 }
+        val key = observation.candidateKey?.takeIf { it.isNotBlank() }
+        val requiredStabilizationMs = maxOf(
+            stabilizationMs,
+            observation.minimumStabilizationMs ?: stabilizationMs
+        )
+        if (observation.isAd) {
+            if (key != null) {
+                watchedKeys += key
+                activeKey = key
+                activePosition = stablePosition ?: firstVisiblePosition
+            }
+            clearCandidate()
+            clearTransitionEvidence()
+            return Result(state(), increment = 0, reason = "ad_skipped")
+        }
         if (activeKey != null && observation.viewerScrollObserved) {
             viewerScrollTransitionAt = observation.nowMs
         }
@@ -101,11 +114,10 @@ class ShortVideoSessionDetector(
             viewerScrollTransitionAt = null
         }
 
-        val key = observation.candidateKey?.takeIf { it.isNotBlank() }
-            ?: run {
-                clearCandidate()
-                return Result(if (enteringFeed) State.FEED_DETECTED else State.FEED_UNAVAILABLE, reason = "no_active_item_evidence")
-            }
+        if (key == null) {
+            clearCandidate()
+            return Result(if (enteringFeed) State.FEED_DETECTED else State.FEED_UNAVAILABLE, reason = "no_active_item_evidence")
+        }
 
         if (activeKey == key) {
             clearCandidate()
@@ -121,7 +133,7 @@ class ShortVideoSessionDetector(
         val candidateHasViewerScrollEvidence =
             activeKey != null && confirmedTransitionPosition == null && confirmedViewerScrollTransitionAt != null
         if (
-            platform != Platform.YOUTUBE &&
+            platform != Platform.YOUTUBE && platform != Platform.SNAPCHAT &&
             activeKey != null &&
             confirmedTransitionPosition == null &&
             confirmedViewerScrollTransitionAt == null
@@ -140,11 +152,17 @@ class ShortVideoSessionDetector(
             this.candidateHasViewerScrollEvidence = candidateHasViewerScrollEvidence
             candidateSince = observation.nowMs
             candidateSamples = 1
+            candidateMinimumStabilizationMs = requiredStabilizationMs
             return Result(State.CANDIDATE_STABILIZING, reason = "candidate_started")
         }
 
+        candidateMinimumStabilizationMs =
+            maxOf(candidateMinimumStabilizationMs, requiredStabilizationMs)
         candidateSamples++
-        if (candidateSamples < 2 || observation.nowMs - candidateSince < stabilizationMs) {
+        if (
+            candidateSamples < 2 ||
+            observation.nowMs - candidateSince < candidateMinimumStabilizationMs
+        ) {
             return Result(State.CANDIDATE_STABILIZING, reason = "candidate_stabilizing")
         }
 
@@ -168,6 +186,7 @@ class ShortVideoSessionDetector(
         candidatePosition = null
         candidateHasViewerScrollEvidence = false
         candidateSamples = 0
+        candidateMinimumStabilizationMs = stabilizationMs
     }
 
     private fun clearTransitionEvidence() {
@@ -178,7 +197,11 @@ class ShortVideoSessionDetector(
 
     /** True while this platform still has a confirmed item in the current viewing session. */
     fun hasConfirmedActiveSession(platform: Platform): Boolean =
-        this.platform == platform && feedSeen && activeKey != null
+        this.platform == platform && ((feedSeen && activeKey != null) || watchedKeys.isNotEmpty())
+
+    /** Returns the current relative page for restoring viewer tracking after a service reconnect. */
+    fun currentViewerPosition(platform: Platform): Int? =
+        if (this.platform == platform && feedSeen) candidatePosition ?: activePosition else null
 
     /** Drops an unconfirmed transition while preserving the last confirmed active item. */
     fun evidenceUnavailable(): Result {
@@ -191,7 +214,6 @@ class ShortVideoSessionDetector(
         feedSeen = false
         activeKey = null
         activePosition = null
-        watchedKeys.clear()
         clearCandidate()
         clearTransitionEvidence()
         return Result(State.OUTSIDE_FEED, reason = "feed_exited")

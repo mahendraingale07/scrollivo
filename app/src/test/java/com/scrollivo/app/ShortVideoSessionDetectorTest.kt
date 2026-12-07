@@ -14,7 +14,8 @@ class ShortVideoSessionDetectorTest {
         feed: Boolean = true,
         stablePageIndex: Int? = null,
         firstVisiblePageIndex: Int? = null,
-        viewerScrollObserved: Boolean = false
+        viewerScrollObserved: Boolean = false,
+        minimumStabilizationMs: Long? = null
     ) = detector.observe(
         platform,
         ShortVideoSessionDetector.Observation(
@@ -24,7 +25,8 @@ class ShortVideoSessionDetectorTest {
             stablePageIndex = stablePageIndex,
             firstVisiblePageIndex = firstVisiblePageIndex,
             viewerScrollObserved = viewerScrollObserved,
-            isAd = false
+            isAd = false,
+            minimumStabilizationMs = minimumStabilizationMs
         )
     )
 
@@ -36,7 +38,8 @@ class ShortVideoSessionDetectorTest {
         feed: Boolean = true,
         stablePageIndex: Int? = null,
         firstVisiblePageIndex: Int? = null,
-        viewerScrollObserved: Boolean = false
+        viewerScrollObserved: Boolean = false,
+        minimumStabilizationMs: Long? = null
     ) = detector.observe(
         platform,
         ShortVideoSessionDetector.Observation(
@@ -46,7 +49,8 @@ class ShortVideoSessionDetectorTest {
             stablePageIndex = stablePageIndex,
             firstVisiblePageIndex = firstVisiblePageIndex,
             viewerScrollObserved = viewerScrollObserved,
-            isAd = true
+            isAd = true,
+            minimumStabilizationMs = minimumStabilizationMs
         )
     )
 
@@ -121,37 +125,49 @@ class ShortVideoSessionDetectorTest {
         assertEquals(1, observe(detector, key = "item-d", at = 3_100).increment)
     }
 
-    @Test fun returningToPreviouslySeenItemIsNotRecountedInSameSession() {
+    @Test fun facebookBackwardAndForwardPageTransitionsCountEachPositionOnce() {
         val detector = ShortVideoSessionDetector()
-        confirmFirst(detector)
-        assertEquals(0, observe(detector, key = "item-b", at = 2_000, stablePageIndex = 1).increment)
-        assertEquals(1, observe(detector, key = "item-b", at = 2_600).increment)
-        assertEquals(0, observe(detector, key = "item-a", at = 3_000, stablePageIndex = 0).increment)
-        assertEquals(0, observe(detector, key = "item-a", at = 3_600).increment)
+        confirmFirst(detector, Platform.FACEBOOK, key = "page:0", pageIndex = 0)
+
+        assertEquals(0, observe(detector, Platform.FACEBOOK, "page:1", 2_000, stablePageIndex = 1, viewerScrollObserved = true).increment)
+        assertEquals(1, observe(detector, Platform.FACEBOOK, "page:1", 2_600, stablePageIndex = 1).increment)
+        assertEquals(0, observe(detector, Platform.FACEBOOK, "page:2", 3_000, stablePageIndex = 2, viewerScrollObserved = true).increment)
+        assertEquals(1, observe(detector, Platform.FACEBOOK, "page:2", 3_600, stablePageIndex = 2).increment)
+
+        assertEquals(0, observe(detector, Platform.FACEBOOK, "page:1", 4_000, stablePageIndex = 1, viewerScrollObserved = true).increment)
+        assertEquals(0, observe(detector, Platform.FACEBOOK, "page:1", 4_600, stablePageIndex = 1).increment)
+        assertEquals(0, observe(detector, Platform.FACEBOOK, "page:2", 5_000, stablePageIndex = 2, viewerScrollObserved = true).increment)
+        assertEquals(0, observe(detector, Platform.FACEBOOK, "page:2", 5_600, stablePageIndex = 2).increment)
     }
 
-    @Test fun adItemsAreNotCounted() {
+    @Test fun adItemsAreNotCountedAndTheirPagePositionRemainsExcludedOnRevisit() {
         val detector = ShortVideoSessionDetector()
         confirmFirst(detector)
-        assertEquals(0, observeWithAd(detector, key = "sponsored-item", at = 2_000, stablePageIndex = 1).increment)
-        assertEquals(0, observeWithAd(detector, key = "sponsored-item", at = 2_600, stablePageIndex = 1).increment)
-        assertEquals(0, observe(detector, key = "item-b", at = 3_000, stablePageIndex = 1).increment)
-        assertEquals(1, observe(detector, key = "item-b", at = 3_700, stablePageIndex = 1).increment)
+        assertEquals(0, observeWithAd(detector, key = "page:1", at = 2_000, stablePageIndex = 1).increment)
+        assertEquals(0, observeWithAd(detector, key = "page:1", at = 2_600, stablePageIndex = 1).increment)
+        assertEquals(0, observe(detector, key = "page:2", at = 3_000, stablePageIndex = 2).increment)
+        assertEquals(1, observe(detector, key = "page:2", at = 3_700, stablePageIndex = 2).increment)
+        assertEquals(0, observe(detector, key = "page:1", at = 4_000, stablePageIndex = 1).increment)
+        assertEquals(0, observe(detector, key = "page:1", at = 4_600, stablePageIndex = 1).increment)
     }
 
-    @Test fun realItemAfterAdIsStillCounted() {
+    @Test fun realItemAfterAdIsStillCountedAtANewViewerPosition() {
         val detector = ShortVideoSessionDetector()
-        assertEquals(0, observeWithAd(detector, key = "ad-item", at = 1_000, stablePageIndex = 0).increment)
-        assertEquals(0, observe(detector, key = "item-a", at = 2_000, stablePageIndex = 0).increment)
-        assertEquals(1, observe(detector, key = "item-a", at = 2_600, stablePageIndex = 0).increment)
+        assertEquals(0, observeWithAd(detector, key = "page:0", at = 1_000, stablePageIndex = 0).increment)
+        assertEquals(0, observe(detector, key = "page:1", at = 2_000, stablePageIndex = 1).increment)
+        assertEquals(1, observe(detector, key = "page:1", at = 2_600, stablePageIndex = 1).increment)
     }
 
-    @Test fun feedExitResetsWatchedKeys() {
+    @Test fun feedExitRetainsWatchedKeysButNewAppVisitResetsThem() {
         val detector = ShortVideoSessionDetector()
-        confirmFirst(detector)
+        confirmFirst(detector, key = "page:0", pageIndex = 0)
         detector.feedExited()
-        assertEquals(0, observe(detector, key = "item-a", at = 3_000, stablePageIndex = 0).increment)
-        assertEquals(1, observe(detector, key = "item-a", at = 3_600, stablePageIndex = 0).increment)
+        assertEquals(0, observe(detector, key = "page:0", at = 3_000, stablePageIndex = 0).increment)
+        assertEquals(0, observe(detector, key = "page:0", at = 3_600, stablePageIndex = 0).increment)
+
+        detector.resetForNewVisit(Platform.INSTAGRAM)
+        assertEquals(0, observe(detector, key = "page:0", at = 4_000, stablePageIndex = 0).increment)
+        assertEquals(1, observe(detector, key = "page:0", at = 4_600, stablePageIndex = 0).increment)
     }
 
     @Test fun youtubeChangedViewerItemCountsAfterCandidateStabilizesWithoutScrollIndexes() {
@@ -202,6 +218,40 @@ class ShortVideoSessionDetectorTest {
         assertEquals(1, observe(detector, Platform.YOUTUBE, "short-b", 4_401).increment)
     }
 
+    @Test fun currentViewerPositionCanRestoreRelativeTrackingAfterReconnect() {
+        val detector = ShortVideoSessionDetector()
+        confirmFirst(detector, Platform.YOUTUBE, key = "relative-page:0", pageIndex = 0)
+        assertEquals(0, detector.currentViewerPosition(Platform.YOUTUBE))
+
+        assertEquals(
+            0,
+            observe(
+                detector,
+                Platform.YOUTUBE,
+                "relative-page:1",
+                at = 2_000,
+                stablePageIndex = 1,
+                viewerScrollObserved = true
+            ).increment
+        )
+        assertEquals(
+            1,
+            observe(
+                detector,
+                Platform.YOUTUBE,
+                "relative-page:1",
+                at = 2_600,
+                stablePageIndex = 1,
+                viewerScrollObserved = true
+            ).increment
+        )
+        assertEquals(1, detector.currentViewerPosition(Platform.YOUTUBE))
+        assertEquals(null, detector.currentViewerPosition(Platform.INSTAGRAM))
+
+        detector.appExited()
+        assertEquals(null, detector.currentViewerPosition(Platform.YOUTUBE))
+    }
+
     @Test fun confirmedSessionSurvivesEvidenceGapUntilFeedExit() {
         val detector = ShortVideoSessionDetector()
         confirmFirst(detector, Platform.YOUTUBE, "short-a", pageIndex = -1)
@@ -209,6 +259,8 @@ class ShortVideoSessionDetectorTest {
         detector.evidenceUnavailable()
         assertEquals(true, detector.hasConfirmedActiveSession(Platform.YOUTUBE))
         detector.feedExited()
+        assertEquals(true, detector.hasConfirmedActiveSession(Platform.YOUTUBE))
+        detector.appExited()
         assertEquals(false, detector.hasConfirmedActiveSession(Platform.YOUTUBE))
     }
 
@@ -291,14 +343,16 @@ class ShortVideoSessionDetectorTest {
         assertEquals(1, observe(detector, key = "other-item", at = 3_600, stablePageIndex = 4).increment)
     }
 
-    @Test fun pageIndexFallbackIsClearedOnFeedExit() {
+    @Test fun pageIndexFallbackDedupSurvivesFeedExitAndResetsForNewAppVisit() {
         val detector = ShortVideoSessionDetector()
         assertEquals(0, observe(detector, key = "page:7", at = 1_000, stablePageIndex = 7).increment)
         assertEquals(1, observe(detector, key = "page:7", at = 1_600, stablePageIndex = 7).increment)
         detector.feedExited()
-        // New feed visit: same unlabeled page index counts again
         assertEquals(0, observe(detector, key = "page:7", at = 3_000, stablePageIndex = 7).increment)
-        assertEquals(1, observe(detector, key = "page:7", at = 3_600, stablePageIndex = 7).increment)
+        assertEquals(0, observe(detector, key = "page:7", at = 3_600, stablePageIndex = 7).increment)
+        detector.resetForNewVisit(Platform.INSTAGRAM)
+        assertEquals(0, observe(detector, key = "page:7", at = 4_000, stablePageIndex = 7).increment)
+        assertEquals(1, observe(detector, key = "page:7", at = 4_600, stablePageIndex = 7).increment)
     }
 
     @Test fun nullKeyWithoutStablePageIndexIsNeverCounted() {
@@ -306,6 +360,28 @@ class ShortVideoSessionDetectorTest {
         assertEquals(0, observe(detector, key = null, at = 1_000).increment)
         assertEquals(0, observe(detector, key = null, at = 1_600).increment)
         assertEquals(0, observe(detector, key = null, at = 2_200).increment)
+
+        // A real YouTube viewer event without a page index or structural item identity must fail closed.
+        assertEquals(
+            0,
+            observe(
+                detector,
+                platform = Platform.YOUTUBE,
+                key = null,
+                at = 3_000,
+                viewerScrollObserved = true
+            ).increment
+        )
+        assertEquals(
+            0,
+            observe(
+                detector,
+                platform = Platform.YOUTUBE,
+                key = null,
+                at = 3_600,
+                viewerScrollObserved = true
+            ).increment
+        )
     }
 
     @Test fun youtubeUnlabeledShortsCountedViaPageIndexFallback() {
@@ -319,5 +395,142 @@ class ShortVideoSessionDetectorTest {
         // New unlabeled page index → counted once
         assertEquals(0, observe(detector, Platform.YOUTUBE, key = "page:1", at = 2_600, stablePageIndex = 1).increment)
         assertEquals(1, observe(detector, Platform.YOUTUBE, key = "page:1", at = 3_200, stablePageIndex = 1).increment)
+    }
+
+    @Test fun youtubeCandidateWaitsForLateStructuralAdMarkerBeforeCounting() {
+        val detector = ShortVideoSessionDetector()
+        val adSafeWait = 7_000L
+
+        assertEquals(
+            0,
+            observe(
+                detector,
+                Platform.YOUTUBE,
+                key = "relative-page:0",
+                at = 1_000,
+                stablePageIndex = 0,
+                minimumStabilizationMs = adSafeWait
+            ).increment
+        )
+        val stillWaitingAtOldDeadline = observe(
+            detector,
+            Platform.YOUTUBE,
+            key = "relative-page:0",
+            at = 5_500,
+            stablePageIndex = 0,
+            minimumStabilizationMs = adSafeWait
+        )
+        assertEquals(0, stillWaitingAtOldDeadline.increment)
+        assertEquals("candidate_stabilizing", stillWaitingAtOldDeadline.reason)
+
+        val pendingAd = observeWithAd(
+            detector,
+            Platform.YOUTUBE,
+            key = "relative-page:0",
+            at = 6_800,
+            stablePageIndex = 0,
+            minimumStabilizationMs = adSafeWait
+        )
+        assertEquals(0, pendingAd.increment)
+        assertEquals("ad_skipped", pendingAd.reason)
+
+        assertEquals(
+            0,
+            observe(
+                detector,
+                Platform.YOUTUBE,
+                key = "relative-page:1",
+                at = 7_000,
+                stablePageIndex = 1,
+                viewerScrollObserved = true,
+                minimumStabilizationMs = adSafeWait
+            ).increment
+        )
+        assertEquals(
+            0,
+            observe(
+                detector,
+                Platform.YOUTUBE,
+                key = "relative-page:1",
+                at = 13_999,
+                stablePageIndex = 1,
+                minimumStabilizationMs = adSafeWait
+            ).increment
+        )
+        assertEquals(
+            1,
+            observe(
+                detector,
+                Platform.YOUTUBE,
+                key = "relative-page:1",
+                at = 14_000,
+                stablePageIndex = 1,
+                minimumStabilizationMs = adSafeWait
+            ).increment
+        )
+    }
+
+    // Snapchat tests - similar to YouTube tests
+
+    @Test fun snapchatChangedViewerItemCountsAfterCandidateStabilizesWithoutScrollIndexes() {
+        val detector = ShortVideoSessionDetector()
+        confirmFirst(detector, Platform.SNAPCHAT, "short-a", pageIndex = -1)
+
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, "short-b", 2_000).increment)
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, "short-c", 2_200).increment)
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, "short-c", 2_500).increment)
+        assertEquals(1, observe(detector, Platform.SNAPCHAT, "short-c", 2_800).increment)
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, "short-c", 3_000).increment)
+    }
+
+    @Test fun snapchatViewerScrollPlusChangedStableCandidateConfirmsOneNewShortWithoutPageIndexes() {
+        val detector = ShortVideoSessionDetector()
+        confirmFirst(detector, Platform.SNAPCHAT, "short-a", pageIndex = -1)
+
+        assertEquals(
+            0,
+            observe(detector, Platform.SNAPCHAT, "short-b", 2_000, viewerScrollObserved = true).increment
+        )
+        assertEquals(1, observe(detector, Platform.SNAPCHAT, "short-b", 2_600).increment)
+        assertEquals(
+            0,
+            observe(detector, Platform.SNAPCHAT, "short-b-refresh", 2_800, viewerScrollObserved = true).increment
+        )
+    }
+
+    @Test fun snapchatViewerScrollWithSameCandidateDoesNotCount() {
+        val detector = ShortVideoSessionDetector()
+        confirmFirst(detector, Platform.SNAPCHAT, "short-a", pageIndex = -1)
+
+        assertEquals(
+            0,
+            observe(detector, Platform.SNAPCHAT, "short-a", 2_000, viewerScrollObserved = true).increment
+        )
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, "short-a", 2_600).increment)
+    }
+
+    @Test fun snapchatChangedContentWithoutPageTransitionCountsWhenViewerScrollObserved() {
+        val detector = ShortVideoSessionDetector()
+        confirmFirst(detector, Platform.SNAPCHAT, "short-a", pageIndex = -1)
+
+        // Snapchat can change content when viewer scroll is observed (like YouTube)
+        assertEquals(
+            0,
+            observe(detector, Platform.SNAPCHAT, "short-b", 2_000, stablePageIndex = 1, viewerScrollObserved = true).increment
+        )
+        assertEquals(1, observe(detector, Platform.SNAPCHAT, "short-b", 2_600, stablePageIndex = 1, viewerScrollObserved = true).increment)
+    }
+
+    @Test fun snapchatUnlabeledShortsCountedViaPageIndexFallback() {
+        val detector = ShortVideoSessionDetector()
+        // Snapchat shorts with no readable labels, identified only by stable page index
+        // Service generates "page:0" / "page:1" fallback keys
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, key = "page:0", at = 1_000, stablePageIndex = 0).increment)
+        assertEquals(1, observe(detector, Platform.SNAPCHAT, key = "page:0", at = 1_600, stablePageIndex = 0).increment)
+        // Same page index again → not recounted
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, key = "page:0", at = 2_000, stablePageIndex = 0).increment)
+        // New unlabeled page index → counted once
+        assertEquals(0, observe(detector, Platform.SNAPCHAT, key = "page:1", at = 2_600, stablePageIndex = 1).increment)
+        assertEquals(1, observe(detector, Platform.SNAPCHAT, key = "page:1", at = 3_200, stablePageIndex = 1).increment)
     }
 }

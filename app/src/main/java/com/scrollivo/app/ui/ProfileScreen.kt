@@ -36,8 +36,8 @@ fun PermissionsCard(vm: MainViewModel) {
         HorizontalDivider(color = Sc.Outline)
         StatRow("Short-video counter (optional)", if (counter) "On" else "Off", if (counter) Sc.Lime else Sc.TextSecondary)
         Secondary(
-            "Uses Android Accessibility to identify Reels and Shorts feed items and show the floating counter. While a tracked app is open, it inspects a bounded accessibility hierarchy, including visible labels and descriptions. " +
-                "Temporary candidate labels are hashed in memory and discarded; labels are not saved or sent. The service does not capture images or audio. Counts are estimates; the feature is experimental."
+            "Uses Android Accessibility to detect supported short-video feeds and show the floating counter. While a supported app is open, it reads bounded view IDs and class names only; " +
+                "it does not read visible text or descriptions, capture images or audio, or transmit accessibility events. Counts are estimates; the feature is experimental."
         )
         if (!counter) SecondaryButton("Open Accessibility settings") { openSettings(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS) }
     }
@@ -68,6 +68,8 @@ fun ProfileScreen(vm: MainViewModel, onOpenLab: () -> Unit) {
                             Platform.INSTAGRAM -> it.copy(trackInstagram = v)
                             Platform.YOUTUBE -> it.copy(trackYoutube = v)
                             Platform.TIKTOK -> it.copy(trackTiktok = v)
+                            Platform.SNAPCHAT -> it.copy(trackSnapchat = v)
+                            Platform.FACEBOOK -> it.copy(trackFacebook = v)
                         }
                     }
                 }
@@ -77,7 +79,7 @@ fun ProfileScreen(vm: MainViewModel, onOpenLab: () -> Unit) {
 
         ScrollivoCard {
             SectionTitle("Privacy")
-            Secondary("Stored on this device: app usage sessions, estimated short-video counts and your settings. The optional accessibility service temporarily inspects visible labels and descriptions in a bounded hierarchy while tracked apps are open; it uses an in-memory hash to detect item changes and does not save or upload those labels. It does not capture images, audio or screen recordings. No accounts, ads or analytics SDKs.")
+            Secondary("Stored on this device: app usage sessions, estimated short-video counts and your settings. The optional accessibility service inspects bounded view IDs and class names while tracked apps are open and uses an in-memory view identifier to detect item changes. It does not read visible text or descriptions, save accessibility events, or upload data. It does not capture images, audio or screen recordings. No accounts, ads or analytics SDKs.")
         }
 
         ScrollivoCard {

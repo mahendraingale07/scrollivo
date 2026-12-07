@@ -24,7 +24,7 @@ class ShortVideoClassifier {
                 else ->
                     ClassificationResult(ActivityClass.GENERAL_APP_USAGE, Confidence.LOW, "tiktok_short_open")
             }
-            Platform.INSTAGRAM, Platform.YOUTUBE ->
+            Platform.INSTAGRAM, Platform.YOUTUBE, Platform.SNAPCHAT, Platform.FACEBOOK ->
                 ClassificationResult(ActivityClass.GENERAL_APP_USAGE, Confidence.HIGH, "foreground_only_no_content_signal")
         }
         // Inferred boundaries make any label less trustworthy.

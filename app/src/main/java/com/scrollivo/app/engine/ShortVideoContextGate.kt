@@ -33,7 +33,7 @@ class ShortVideoContextGate(
     private var visible = false
 
     fun foregroundChanged(platform: Platform?): Update {
-        this.platform = platform?.takeIf { it == Platform.INSTAGRAM || it == Platform.YOUTUBE }
+        this.platform = platform?.takeIf { it == Platform.INSTAGRAM || it == Platform.YOUTUBE || it == Platform.SNAPCHAT || it == Platform.FACEBOOK }
         entryStartedAt = null
         entryObservations = 0
         lossStartedAt = null
@@ -47,7 +47,7 @@ class ShortVideoContextGate(
      * @param viewerDetected true for corroborated viewer hierarchy, false for a readable non-viewer
      * hierarchy, and null when the hierarchy could not be read confidently.
      */
-    fun observe(viewerDetected: Boolean?, nowMs: Long): Update {
+    fun observe(viewerDetected: Boolean?, nowMs: Long, immediate: Boolean = false): Update {
         if (platform == null) {
             val ended = visible
             visible = false
@@ -67,6 +67,13 @@ class ShortVideoContextGate(
 
         if (viewerDetected) {
             lossStartedAt = null
+            if (immediate) {
+                visible = true
+                entryStartedAt = null
+                entryObservations = 0
+                state = State.SHORT_VIDEO_CONTEXT_DETECTED
+                return Update(state, showCounter = true)
+            }
             if (visible) {
                 state = State.SHORT_VIDEO_CONTEXT_DETECTED
                 return Update(state, showCounter = true)

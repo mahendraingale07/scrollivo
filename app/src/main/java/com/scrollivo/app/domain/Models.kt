@@ -3,7 +3,9 @@ package com.scrollivo.app.domain
 enum class Platform(val displayName: String, val shortLabel: String, val packages: Set<String>) {
     INSTAGRAM("Instagram", "Reels", setOf("com.instagram.android")),
     YOUTUBE("YouTube", "Shorts", setOf("com.google.android.youtube")),
-    TIKTOK("TikTok", "Videos", setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill"));
+    TIKTOK("TikTok", "Videos", setOf("com.zhiliaoapp.musically", "com.ss.android.ugc.trill")),
+    SNAPCHAT("Snapchat", "Spotlight", setOf("com.snapchat.android")),
+    FACEBOOK("Facebook", "Reels", setOf("com.facebook.katana"));
 
     companion object {
         val allPackages: Set<String> = entries.flatMap { it.packages }.toSet()
