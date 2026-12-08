@@ -73,7 +73,7 @@ class OverlayController(
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = dm.widthPixels - size - dp(8)
-            y = dp(60)
+            y = dp(100)  // Moved down by 100dp from top to avoid overlap with navigation bars
         }
         attachDrag(tv, lp)
         try {
