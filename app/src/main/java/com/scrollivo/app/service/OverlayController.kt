@@ -73,7 +73,7 @@ class OverlayController(
         ).apply {
             gravity = Gravity.TOP or Gravity.START
             x = dm.widthPixels - size - dp(8)
-            y = (dm.heightPixels * 0.35f).toInt()
+            y = dp(60)
         }
         attachDrag(tv, lp)
         try {
@@ -143,12 +143,14 @@ class OverlayController(
         }
         p.addView(label("Scrollivo", LIME, 13f, bold = true))
         p.addView(label("Today's scrolling (estimated)", Color.WHITE, 17f, bold = true).also { it.setPadding(0, dp(2), 0, dp(10)) })
-        s.trackedPlatforms.forEach { pl ->
-            p.addView(row("${pl.displayName} ${pl.shortLabel}", (s.perPlatform[pl] ?: 0).toString(), LIME))
+        // Only non-zero per-app counts, sorted most-watched first.
+        val visible = s.perPlatform.entries
+            .filter { it.value > 0 }
+            .sortedByDescending { it.value }
+        visible.forEach { (pl, cnt) ->
+            p.addView(row("${pl.displayName} ${pl.shortLabel}", cnt.toString(), LIME))
         }
         p.addView(row("Total", s.total.toString(), LIME, bold = true))
-        p.addView(row("Session time", formatMinutes(s.sessionMs), Color.WHITE))
-        s.goalLabel?.let { p.addView(row("Daily goal", it, Color.WHITE)) }
 
         val buttons = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -165,7 +167,7 @@ class OverlayController(
         })
 
         val x = (lp0.x + lp0.width - width).coerceIn(dp(8), dm.widthPixels - width - dp(8))
-        val estHeight = dp(330)
+        val estHeight = dp(300)
         val below = lp0.y + lp0.height + dp(8)
         val y = if (below + estHeight > dm.heightPixels) (lp0.y - estHeight).coerceAtLeast(dp(24)) else below
         val lp = WindowManager.LayoutParams(
@@ -206,11 +208,6 @@ class OverlayController(
             if (filled) setColor(LIME) else { setColor(Color.TRANSPARENT); setStroke(dp(1), LIME) }
         }
         setOnClickListener { onClick() }
-    }
-
-    private fun formatMinutes(ms: Long): String {
-        val m = ms / 60_000
-        return if (m < 1) "<1m" else if (m < 60) "${m}m" else "${m / 60}h ${m % 60}m"
     }
 
     private companion object {
