@@ -90,19 +90,19 @@ fun Tag(text: String) = Box(
 ) { Text(text, color = Sc.Lime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) }
 
 @Composable
-fun LimeProgressBar(progress: Float, modifier: Modifier = Modifier) = Box(
+fun LimeProgressBar(progress: Float, modifier: Modifier = Modifier, color: Color = Sc.Lime) = Box(
     modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Sc.Track)
-) { Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(Sc.Lime)) }
+) { Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).background(color)) }
 
 @Composable
-fun ProgressRing(progress: Float, size: Dp, modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) =
+fun ProgressRing(progress: Float, size: Dp, modifier: Modifier = Modifier, color: Color = Sc.Lime, content: @Composable BoxScope.() -> Unit) =
     Box(modifier.size(size), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val stroke = 14.dp.toPx()
             val inset = stroke / 2
             val arcSize = Size(this.size.width - stroke, this.size.height - stroke)
             drawArc(Sc.Track, 0f, 360f, false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
-            drawArc(Sc.Lime, -90f, 360f * progress.coerceIn(0f, 1f), false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
+            drawArc(color, -90f, 360f * progress.coerceIn(0f, 1f), false, Offset(inset, inset), arcSize, style = Stroke(stroke, cap = StrokeCap.Round))
         }
         content()
     }

@@ -70,7 +70,7 @@ fun CountLimitPicker(current: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun NumberDialog(title: String, initial: Int, min: Int, max: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+fun NumberDialog(title: String, initial: Int, min: Int, max: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     var text by remember { mutableStateOf(initial.toString()) }
     val value = text.toIntOrNull()
     val valid = value != null && value in min..max

@@ -6,8 +6,10 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -60,6 +62,25 @@ fun ProfileScreen(vm: MainViewModel, onOpenLab: () -> Unit) {
         PermissionsCard(vm)
 
         ScrollivoCard {
+            SectionTitle("Supported apps")
+            Platform.entries.forEach { p ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconContainer(size = 48.dp) {
+                        Text(p.displayName.take(1), style = MaterialTheme.typography.titleMedium, color = Sc.Lime)
+                    }
+                    Spacer(modifier = Modifier.width(16.dp))
+                    Column {
+                        Text(p.displayName, style = MaterialTheme.typography.bodyLarge, color = Sc.TextPrimary)
+                        Secondary("Data stays local. Optional Premium backup available. Scrollivo has free advertisements.")
+                    }
+                }
+            }
+        }
+
+        ScrollivoCard {
             SectionTitle("Tracking")
             Platform.entries.forEach { p ->
                 ToggleRow("Track ${p.displayName}", checked = settings.isTracked(p)) { v ->
@@ -79,7 +100,7 @@ fun ProfileScreen(vm: MainViewModel, onOpenLab: () -> Unit) {
 
         ScrollivoCard {
             SectionTitle("Privacy")
-            Secondary("Stored on this device: app usage sessions, estimated short-video counts and your settings. The optional accessibility service inspects bounded view IDs and class names while tracked apps are open and uses an in-memory view identifier to detect item changes. It does not read visible text or descriptions, save accessibility events, or upload data. It does not capture images, audio or screen recordings. No accounts, ads or analytics SDKs.")
+            Secondary("Stored on this device: app usage sessions, estimated short-video counts and your settings. Optional Premium Gmail backup available. Scrollivo has free advertisements to support development.")
         }
 
         ScrollivoCard {

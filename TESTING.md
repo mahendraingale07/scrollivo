@@ -1,7 +1,7 @@
 # Testing
 
 ## Unit test coverage
-JUnit coverage includes session reconstruction, feed classification, short-video session stabilization, counter analytics, day summaries, and context gating.
+JUnit coverage includes session reconstruction, feed classification, short-video session stabilization, counter analytics, day summaries, context gating, and onboarding flow state management.
 
 ## Executed so far
 - 2026-12-02: `:app:testDebugUnitTest :app:assembleDebug` passed with 85 tests, 0 skipped, and 0 failed, validating short-video session deduplication, ad filtering, session reset behavior, and page-index fallback identity for unlabeled videos.
@@ -44,3 +44,40 @@ JUnit coverage includes session reconstruction, feed classification, short-video
 5. Confirm the bubble remains hidden on ordinary screens, when leaving a tracked app, with the screen locked, and while the keyboard is open.
 6. For future diagnostics, inspect only metadata in `SCROLLIVO_VIDEO_DETECTOR`: feed/context decisions, page evidence, ad-marker decisions, duplicate suppression, overlay attachment, and increment outcomes.
 7. Midnight rollover, reboot, accessibility revocation, delete-all-data, battery behavior, and Room migration 1->2 remain unverified in this device run.
+
+## 2026-12-09: Scrollivo 2 Onboarding UI Redesign
+- `:app:testDebugUnitTest :app:assembleDebug` passed with 140 tests, 0 skipped, and 0 failed.
+  - Added `feedName` computed property to `Platform` enum in `Models.kt` for display purposes.
+  - Completed 5-screen onboarding flow in `OnboardingScreen.kt`:
+    1. **Welcome screen**: App name "Scrollivo" with tagline "Your daily video tracker. Estimated time spent watching Reels, Shorts, and Spotlight, counted locally with no tracking or ads."
+    2. **Privacy screen**: Three info cards explaining data is local-only (no internet permission, no ads, no analytics), never transmitted or stored in cloud.
+    3. **Permissions screen**: Usage Access permission required for screen time tracking; Short-video counter is optional with live status indicator showing enabled/disabled state.
+    4. **Daily Goals screen**: Selection chips for 30m, 45m, 1h, 1h 30m, 2h daily tracking goals.
+    5. **Completion screen**: Checkmark illustration with "All set!" message, navigates to home.
+  - Added "Supported Apps" section to `ProfileScreen.kt` showing platform icons with `displayName`, `shortLabel`, and data privacy note.
+  - Navigation: `ONBOARDING` -> `HOME` with `popUpTo(Route.ONBOARDING) { inclusive = true }` to prevent backtracking.
+  - Design tokens updated in `Theme.kt`: Added `Warning = Color(0xFFFFB300)` and `Critical = Color(0xFFFF5252)` to `Sc` object.
+  - Updated `ProgressRing` in `Components.kt` to accept optional `color` parameter with default `Sc.Lime`.
+  - Fixed `Arrangement.spreadEvenly` → `Arrangement.SpaceBetween` (deprecated API).
+  - Removed local `openSettings` helper; uses the one from `ProfileScreen.kt` which has ActivityNotFoundException handling.
+  - Build and install to Nothing Phone AIN065 completed successfully.
+
+## 2026-12-09: Onboarding button/goal fixes re-verified
+- `:app:testDebugUnitTest` rerun after the duplicate-button and Custom-selection fixes: 140 passed, 0 skipped, 0 failed.
+- `:app:assembleDebug` succeeded.
+- Code-level verification:
+  - The bottom-row primary button uses the canonical `PrimaryButton` from `Components.kt:70` (lime `#8FBF45` background, black bold text, 52dp height, 26dp radius), matching `HomeScreen.kt` usage, so "Get started"/"Continue"/"Go to Home" are now identical in style.
+  - The duplicate "Go to Home" on the Completion step is removed: the bottom action row is wrapped in `if (step != LAST_STEP)` so it does not render on step 4, and `CompletionStep` keeps its single `PrimaryButton("Go to Home", ...)`.
+  - Preset order verified in code: count presets 50, 100, 200 then Custom; time presets 1h (60m), 2h (120m), 3h (180m) then Custom.
+  - Custom selection highlight fixed: chips are selected by membership (`settings.countGoal !in countLimitPresets`, `settings.timeLimitMin !in timeLimitPresets.map { it.first }`), so Custom is highlighted only when the current value is not a preset.
+  - Note: CLAUDE.md lists lime `#C5FF4A` / `#D6FF75`, but `Sc.Lime`/`Sc.Lime2` in `Theme.kt` are `#8FBF45` / `#A8C96A` (with comments saying the former were "was neon lime"). Button/chip color consistency uses the token values; the token discrepancy needs a decision before any change.
+
+## 2026-12-09: Onboarding full device walkthrough (Nothing Phone AIN065)
+- Fresh `assembleDebug` APK installed with `adb install -r` and launched; onboarding completed end-to-end on device. Every observation below is from a live `ui_state` hierarchy/screenshot on that build.
+- **Welcome step**: "Get started" is the canonical lime `PrimaryButton` (same pill/style as Home) and advances to Privacy — confirmed clickable (was reported un-clickable).
+- **Permissions step**: No overlap between permission cards and the bottom Skip/Continue row; Continue pinned at the same bottom position as the other steps — confirmed visually and via node bounds.
+- **Goals step**: `OnboardingHeader` present (app icon + "Set your daily goal"). Count chips in order 50, 100, 200, Custom; time chips 1h, 2h, 3h, Custom — confirmed in the hierarchy.
+- **Custom count dialog**: Save now dismisses the dialog, persists the value, and highlights only the Custom chip (lime). Before the fix the Save tap appeared dead because the `onConfirm` lambda never reset `customCount`, and `AlertDialog` does not auto-dismiss on a confirm click.
+- **Custom time dialog**: Entering 120 and tapping Save dismissed the dialog and highlighted the **2h** preset chip (not Custom), confirming the membership-test highlighting for values that equal a preset.
+- **Completion step**: Exactly one "Go to Home" button rendered (bottom row suppressed on `LAST_STEP`). Tapping it reached Home and `onboardingDone` persisted; Home showed "of 2h goal" / 75% used, matching the goal set during onboarding.
+- `:app:testDebugUnitTest` after the dialog-dismissal fix: 140 passed, 0 skipped, 0 failed (re-run before this device pass).
