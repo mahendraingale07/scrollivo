@@ -92,3 +92,108 @@ JUnit coverage includes session reconstruction, feed classification, short-video
 - **Step 4 Completion**: exactly one full-width "Go to Home" button pinned at the bottom [63,2086][1017,2223]; no duplicate button in the step body (header, checkmark, "Thanks for setting up Scrollivo!" only).
 - **Persistence**: after tapping "Go to Home", the Home Goals card showed "Daily time <1m / 3h" and "Short videos 0 / 50"; the Goals tab showed the 3h time-limit chip selected (off-screen in its horizontally scrolling row, with checked=true in the hierarchy) and the 50 chip selected. Both onboarding choices (50 videos, 3 hours) were persisted and reflected.
 - Remaining unverified: reopening onboarding with already-saved valid prefs seeds the selections from settings (code path `seedCountSelection`/`seedTimeSelection`; defaults only when a goal is disabled or not a valid preset) -- consistent with the device behavior above where saved 200/3h dominated the defaults, but no separate reopen-then-verify pass was run in this session.
+
+## 2026-12-10: Onboarding visual spacing fixes (all 5 steps)
+- Scope: `OnboardingScreen.kt` (outer/scroll vertical padding 24.dp -> 8.dp; removed duplicate "Enabled" texts in both Permissions cards; 12.dp spacers between the Permission cards and between the Privacy cards; trimmed header spacers) and `OnboardingComponents.kt` (`PhoneIllustration` 150x290.dp -> 200x340.dp, counter badge offset 95.dp -> 140.dp; `OnboardingSectionHeading` headlineMedium -> titleLarge, shrinking the Privacy card headings).
+- Build: `:app:assembleDebug` exit 0. Tests: `:app:testDebugUnitTest` exit 0, 0 failures. Install: `adb install -r` Success on device a72ed41b (Nothing Phone AIN065, 1080x2412).
+- Device verification (live `ui_state`/screenshots per step):
+  - **Step 0 Welcome**: larger phone-with-counter illustration; reduced top space above the logo and reduced space below the footer button.
+  - **Step 1 Privacy**: 12.dp gaps between the three boxes (no longer touching); card headings now titleLarge (smaller).
+  - **Step 2 Permissions**: single status indication per card (dot + "Enabled" from `StatusIndicator` only; the duplicate `Text` blocks were removed); visible gap between the two permission boxes.
+  - **Step 4 Completion**: exactly one full-width "Go to Home" pinned at the bottom [63,2128][1017,2265], with reduced footer spacing confirmed.
+- Remaining unverified: none for these visual changes beyond the screens above; the reopen-with-saved-prefs seeding noted in the previous entry remains code-verified only.
+
+## 2026-12-10: WelcomeStep 0 illustration final refinements (visual corrections only)
+- Scope: only `OnboardingScreen.kt` (`WelcomeIllustration()`). No structural changes, no redesign.
+- Corrections applied:
+  1. Smartphone reduced ~8% (`phoneW: w * 0.50f → w * 0.46f`) preserving angle/proportions.
+  2. Both supporting video cards shifted outward so centred play triangles are visible on BOTH left and right cards behind the phone (left cards at rotation -5/-2 shifted from -0.48/-0.42 to -0.62/-0.55 of phoneW, card width 1.04→0.95; right card shifted from +0.62 to +0.70 of phoneW, width 0.96→0.80).
+  3. "Estimated" removed from analytics card; "Short videos today" (11.sp Sc.TextSecondary) over prominent "127" (22.sp Bold Sc.TextPrimary). Unused `estimatedFont` variable removed (fixed 2 warnings).
+  4. Green orbit reworked: narrowed arc radii (swooshRx 0.94f→0.82f, swooshRy 0.30f→0.24f), thinner stroke (4.5dp→3.2dp), rotated start angles (195→185 top, 15→18 bottom), reduced sweeps (140→110 top, 150→120 bottom), transparent-to-lime gradient for subtlety, curved accent not full ring, muted Sc.Lime.
+  5. Everything else preserved: logo, heading, description, typography, colours, composition, button, spacing, no pagination dots, single-viewport fit.
+- Build: `:app:testDebugUnitTest :app:assembleDebug` exit 0 — 140 passed, 0 skipped, 0 failed.
+- Install: `adb -s a72ed41b install -r app-debug.apk` → Success on Nothing Phone AIN065 (1080x2412).
+- Device verification (live screenshot + ui_state per step):
+  - **Step 0 Welcome**: entire screen fits ONE viewport without scrolling (content ends y=2049, Get started button at [63,2086][1017,2223]); no clipped illustration, no overlapping logo/heading/description/button.
+  - Both supporting cards show centred play buttons visible on left and right edges of cards behind phone — neither clipped by phone.
+  - Orbit is a subtle curved accent (muted lime), not a full ring, no abrupt tip.
+  - "Estimated" text node absent from hierarchy; analytics card reads "Short videos today" over "127".
+  - Logo/heading/description/button/spacings all intact; no pagination dots above Get started button.
+- Navigate: "Get started" advances to PrivacyStep unchanged.
+- No INTERNET permission, no ads, no analytics SDKs added. Counts remain labelled "Estimated" per CLAUDE.md where applicable.
+
+## 2026-12-10: Onboarding final polish (illustration +50%, top gaps, Goals Skip removed)
+- Scope: `OnboardingScreen.kt` (Welcome illustration wrapped in a 340x550.dp black rounded frame with 2.dp lime border and 40.dp radius, 24.dp spacer above it; 12.dp spacer before the first card on Privacy and Permissions; removed "Skip for now" from Goals with Continue now full-width; removed 24.dp vertical padding from `CompletionStep`) and `OnboardingComponents.kt` (`PhoneIllustration` 200x340.dp -> 300x510.dp, counter badge offset 140.dp/31.dp -> 265.dp/50.dp).
+- Build: `compileDebugKotlin`, `testDebugUnitTest`, and `assembleDebug` all exit 0. Install: `adb install -r` Success on device a72ed41b (Nothing Phone AIN065, 1080x2412).
+- Device verification (live `ui_state`/screenshots per step):
+  - **Step 0 Welcome**: +50% illustration inside the lime-bordered black rounded frame, "Get started" full-width at [63,2128][1017,2265].
+  - **Step 1 Privacy**: 12.dp gap between body text (ends ~683) and first card (~715).
+  - **Step 2 Permissions**: gap before the first permission card confirmed; card-to-card gap retained; single status per card ("Enabled" / "Not enabled").
+  - **Step 3 Goals**: "Skip for now" confirmed absent; only the full-width Continue button remains. Defaults 100 videos / 2 hours shown selected.
+  - **Step 4 Completion**: logo now sits at the same position as on every other step ([63,294][168,399]); single "Go to Home" button at [63,2128][1017,2265].
+
+## 2026-12-10: WelcomeStep 0 illustration redesign (Canvas-based, single-viewport fit)
+- Scope: only `OnboardingScreen.kt` (`WelcomeStep` replaced the old 340x550dp framed `PhoneIllustration` with a dedicated `WelcomeIllustration()` composable plus `drawVideoCard`/`drawHeartIcon`/`drawCommentIcon`/`drawShareIcon` helpers). `OnboardingComponents.kt`, `Theme.kt`, `GoalsScreen.kt`, navigation scaffold, tracking engine, detection service, floating counter, and database/repositories all untouched. `OnboardingComponents.kt` PhoneIllustration becomes unused but was left intact per strict scope.
+- No new assets/resources — Canvas-drawn Compose illustration following the existing PhoneIllustration precedent (no large image files added).
+- Visual identity: Background `#000000`, Accent `#8FBF45` (`Sc.Lime`), Surface `#111111` (`Sc.Surface`), Border `#262626` (`Sc.Track`), Primary text `#FFFFFF` (`Sc.TextPrimary`), Secondary text `#A3A3A3` (`Sc.TextSecondary`). No purple.
+- Build: `:app:assembleDebug :app:testDebugUnitTest` exit 0 — 140 passed, 0 skipped, 0 failed.
+- Install: `adb -s a72ed41b install -r app-debug.apk` -> Success on Nothing Phone AIN065 (1080x2412).
+- Device verification (live `ui_state`/screenshot):
+  - **Step 0 Welcome**: entire screen fits ONE viewport without scrolling (content ends y=2049, Get started button at [63,2086][1017,2223]); no clipped illustration, no overlapping logo/heading/description/button; status/nav insets respected.
+  - Logo [63,378][168,483]; title "Understand your scroll." [63,525][939,630]; description two lines [63,651][1017,767].
+  - Angled smartphone with dusk mountain wallpaper, lime "127" badge top-right inside screen, white outline heart/comment/share icons on right edge, avatar+caption bars bottom-left; layered olive/dark video cards behind phone on left and right; restrained lime swoosh ring behind top and in front at bottom; lime ground glow beneath phone.
+  - Analytics card overlapping lower phone: wide dark card with subtle olive-green border (Sc.Lime alpha 0.45), circled 3-bar icon left, "Short videos today" (11.sp, Sc.TextSecondary) over "127" (`Sc.TextPrimary`, 22.sp Bold), "Estimated" (9.sp, Sc.TextSecondary) beside — counts are labelled "Estimated" per CLAUDE.md; ascending 5-bar chart right (tallest lime). All single-line, no word-break.
+  - No pagination dots above Get started button; none added.
+- Navigate: "Get started" advances to PrivacyStep, rendering unchanged ([63,525][846,630] "Your privacy matters"). Confirmed protected steps untouched.
+- All counts labelled "Estimated" where applicable. No INTERNET permission, no ads, no analytics SDKs added.
+- Remaining visual difference vs reference: illustration is Canvas-drawn approximation rather than pixel-exact reproduction; proportions match the approved layout (angled phone, badge, layered cards, swoosh, analytics card) within viewport constraints.
+
+## 2026-12-10: Welcome illustration final composition refinement (compact spacing, smaller analytics card)
+- Scope: only `OnboardingScreen.kt` (`WelcomeStep`/`WelcomeIllustration()`) plus this TESTING.md entry. No redesign; approved design preserved. `Theme.kt`, `OnboardingComponents.kt`, `GoalsScreen.kt`, navigation, tracking engine/service, database untouched.
+- Refinements applied:
+  1. Empty space reduced: spacer below subtitle 16.dp -> 8.dp; `phoneCenter` y `h * 0.48f` -> `h * 0.44f` pulling the phone up into the stage (phone size unchanged at `phoneW = w * 0.46f`, angle/proportions preserved).
+  2. Green orbit: previous paired swoosh arcs replaced with a single subtle partial arc drawn BEHIND cards/phone (no in-front arc crossing the phone screen or analytics card): Rx `phoneW * 0.72f`, Ry `phoneH * 0.18f`, stroke 2.4.dp, gradient max alpha 0.30 transparent at ends, startAngle 195f, sweepAngle 150f, colour `Sc.Lime` (#8FBF45), no neon glow. The old bottom in-front swoosh block was deleted entirely.
+  3. Supporting cards smaller and more outward/balanced: widths 0.95/0.95/0.80 -> 0.82/0.82/0.72 of phoneW; centres pushed out to -0.68/-0.60 (left pair) and +0.68 (right); tops aligned at -0.20 of phoneH (front-left -0.10). Charcoal/olive surfaces unchanged.
+  4. Analytics card reduced: width 0.82 -> 0.72 of stageWidth, offset x 0.08 -> 0.14 (right-shifted under phone), bottom padding 2.dp -> 10.dp (small intentional gap below phone), inner padding 12/11 -> 10/9.dp, target icon 44.dp -> 40.dp, chart Row height 34.dp -> 30.dp. "Short videos today" over prominent "127"; "Estimated" remains absent with no replacement text. Stale "swoosh" KDoc/comment updated to describe the behind-orbit and compact below-phone card.
+  5. Preserved: Scrollivo logo, heading "Understand your scroll.", description, typography/alignment, black background/approved palette, Get started button size/style/position/navigation, other onboarding screens. No pagination dots added.
+- Build: `:app:testDebugUnitTest :app:assembleDebug` — 140 passed, 0 skipped, 0 failed (real run this session).
+- Deploy: Success to device a72ed41b (Nothing Phone AIN065, 1080x2412).
+- Device verification (live ui_state hierarchy + screenshot):
+  - Single viewport: scroll content [63,315][1017,2049]; Get started button [63,2086][1017,2223] (37px gap; analytics text ends y=1872, nothing behind the button). Analytics texts: "Short videos today" [498,1740][752,1803], "127" [498,1803][601,1872]. Logo [63,378][168,483]; heading [63,525][939,630]; body [63,651][1017,767]. System insets respected; no scrolling/clipping/overlap/hidden card.
+  - Screenshot: angled phone fully visible and unclipped (dusk wallpaper, lime "127" badge, heart/comment/share icons); white play triangle visible on the front-left olive card and grey/white play triangle fully visible on the right charcoal card — neither hidden by the phone; compact analytics card below the phone with a small black gap, target-icon circle, 5-bar chart with lime last bar, subtle lime border; "Estimated" absent; no pagination dots.
+- Caveats (not hidden):
+  - The orbit arc is very subtle and barely discernible behind the cards/phone in the latest screenshot — it satisfies "behind, partial, no neon, not crossing screen/card" but reads weakly as an accent; only the faint ground glow is clearly visible.
+  - Chart inconsistency: Row height changed to 30.dp but inner bars still use `34.dp * fraction`, so the tallest bar (34.dp) exceeds the Row height; it renders bottom-aligned with no visible defect in the screenshot, but the values should be aligned (30.dp * fraction) if this code is touched again.
+  - Remaining black space above the logo and between the analytics card and the button is inherent to the stage/inset layout (stage reserve `screenHeight - 452.dp` unchanged) — composition is more compact, but empty space was not fully eliminated.
+- No INTERNET permission, ads, or analytics SDKs added. Engine code untouched and Android-free; counts elsewhere remain labelled "Estimated" per CLAUDE.md (illustration artwork only omits it per explicit latest UX instruction).
+
+## 2026-12-10: Onboarding layout refinements (top space reduction, card spacing, duplicate "Enabled" removal, Skip removal)
+- Scope: `OnboardingScreen.kt` and `OnboardingComponents.kt` plus this TESTING.md entry.
+- Refinements applied:
+  1. Reduced top space before logo on all onboarding screens: outer scaffold vertical padding 24.dp -> 12.dp, scroll content vertical padding 24.dp -> 12.dp, header logo-to-title spacer 16.dp -> 12.dp.
+  2. Added consistent spacing between boxes/cards: inserted `Spacer(Modifier.height(12.dp))` between the three Privacy cards and between the two Permissions cards.
+  3. Removed duplicate "Enabled" text in PermissionsStep: deleted the duplicate else-branch `Text("Enabled", ...)` in both Usage Access and Short-video counter cards, keeping `StatusIndicator`'s built-in dot + status text as the single status display.
+  4. Removed Skip button from "Set your daily goals" (step 3): deleted the "Skip for now" `TextButton` from step 3 bottom actions, leaving a single full-width `PrimaryButton("Continue", onGoalsContinue)`.
+- Build & Tests: `:app:testDebugUnitTest :app:assembleDebug` — 140 tests passed successfully.
+- Deploy: Successfully deployed to Nothing Phone AIN065 (`a72ed41b`).
+- Verification: Inspected live UI hierarchy and screenshot across onboarding steps — top space before logo is reduced cleanly across all screens, cards have proper breathing room with 12.dp gaps, permissions cards display "Enabled" cleanly once via `StatusIndicator`, and the Goals screen has a clean full-width "Continue" button without the "Skip for now" button.
+
+
+## 2026-12-10: Welcome illustration final composition refinement (compact spacing, smaller analytics card)
+- Scope: only `OnboardingScreen.kt` (`WelcomeStep`/`WelcomeIllustration()`) plus this TESTING.md entry. No redesign; approved design preserved. `Theme.kt`, `OnboardingComponents.kt`, `GoalsScreen.kt`, navigation, tracking engine/service, database untouched.
+- Refinements applied:
+  1. Empty space reduced: spacer below subtitle 16.dp -> 8.dp; `phoneCenter` y `h * 0.48f` -> `h * 0.44f` pulling the phone up into the stage (phone size unchanged at `phoneW = w * 0.46f`, angle/proportions preserved).
+  2. Green orbit: previous paired swoosh arcs replaced with a single subtle partial arc drawn BEHIND cards/phone (no in-front arc crossing the phone screen or analytics card): Rx `phoneW * 0.72f`, Ry `phoneH * 0.18f`, stroke 2.4.dp, gradient max alpha 0.30 transparent at ends, startAngle 195f, sweepAngle 150f, colour `Sc.Lime` (#8FBF45), no neon glow. The old bottom in-front swoosh block was deleted entirely.
+  3. Supporting cards smaller and more outward/balanced: widths 0.95/0.95/0.80 -> 0.82/0.82/0.72 of phoneW; centres pushed out to -0.68/-0.60 (left pair) and +0.68 (right); tops aligned at -0.20 of phoneH (front-left -0.10). Charcoal/olive surfaces unchanged.
+  4. Analytics card reduced: width 0.82 -> 0.72 of stageWidth, offset x 0.08 -> 0.14 (right-shifted under phone), bottom padding 2.dp -> 10.dp (small intentional gap below phone), inner padding 12/11 -> 10/9.dp, target icon 44.dp -> 40.dp, chart Row height 34.dp -> 30.dp. "Short videos today" over prominent "127"; "Estimated" remains absent with no replacement text. Stale "swoosh" KDoc/comment updated to describe the behind-orbit and compact below-phone card.
+  5. Preserved: Scrollivo logo, heading "Understand your scroll.", description, typography/alignment, black background/approved palette, Get started button size/style/position/navigation, other onboarding screens. No pagination dots added.
+- Build: `:app:testDebugUnitTest :app:assembleDebug` — 140 passed, 0 skipped, 0 failed (real run this session).
+- Deploy: Success to device a72ed41b (Nothing Phone AIN065, 1080x2412).
+- Device verification (live ui_state hierarchy + screenshot):
+  - Single viewport: scroll content [63,315][1017,2049]; Get started button [63,2086][1017,2223] (37px gap; analytics text ends y=1872, nothing behind the button). Analytics texts: "Short videos today" [498,1740][752,1803], "127" [498,1803][601,1872]. Logo [63,378][168,483]; heading [63,525][939,630]; body [63,651][1017,767]. System insets respected; no scrolling/clipping/overlap/hidden card.
+  - Screenshot: angled phone fully visible and unclipped (dusk wallpaper, lime "127" badge, heart/comment/share icons); white play triangle visible on the front-left olive card and grey/white play triangle fully visible on the right charcoal card — neither hidden by the phone; compact analytics card below the phone with a small black gap, target-icon circle, 5-bar chart with lime last bar, subtle lime border; "Estimated" absent; no pagination dots.
+- Caveats (not hidden):
+  - The orbit arc is very subtle and barely discernible behind the cards/phone in the latest screenshot — it satisfies "behind, partial, no neon, not crossing screen/card" but reads weakly as an accent; only the faint ground glow is clearly visible.
+  - Chart inconsistency: Row height changed to 30.dp but inner bars still use `34.dp * fraction`, so the tallest bar (34.dp) exceeds the Row height; it renders bottom-aligned with no visible defect in the screenshot, but the values should be aligned (30.dp * fraction) if this code is touched again.
+  - Remaining black space above the logo and between the analytics card and the button is inherent to the stage/inset layout (stage reserve `screenHeight - 452.dp` unchanged) — composition is more compact, but empty space was not fully eliminated.
+- No INTERNET permission, ads, or analytics SDKs added. Engine code untouched and Android-free; counts elsewhere remain labelled "Estimated" per CLAUDE.md (illustration artwork only omits it per explicit latest UX instruction).

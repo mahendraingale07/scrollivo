@@ -43,7 +43,7 @@ internal object OnboardingSpec {
 fun OnboardingHeader(title: String, body: String? = null) {
     Column(Modifier.fillMaxWidth()) {
         LogoMark(40.dp)
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(12.dp))
         Text(
             text = title,
             style = MaterialTheme.typography.headlineLarge,
@@ -79,7 +79,7 @@ fun OnboardingCard(content: @Composable ColumnScope.() -> Unit) = ScrollivoCard(
 @Composable
 fun OnboardingSectionHeading(text: String) = Text(
     text = text,
-    style = MaterialTheme.typography.headlineMedium,
+    style = MaterialTheme.typography.titleLarge,
     fontWeight = FontWeight.Bold,
     color = Sc.TextPrimary,
     modifier = Modifier.padding(bottom = 8.dp)
@@ -215,7 +215,7 @@ fun OnboardingBottomActions(primary: @Composable () -> Unit, secondary: @Composa
 
 /** Premium phone illustration: abstract short-video feed with a floating counter badge. */
 @Composable
-fun PhoneIllustration() = Box(modifier = Modifier.size(150.dp, 290.dp)) {
+fun PhoneIllustration() = Box(modifier = Modifier.size(300.dp, 510.dp)) {
     Canvas(modifier = Modifier.matchParentSize()) {
         val w = size.width
         val h = size.height
@@ -293,7 +293,7 @@ fun PhoneIllustration() = Box(modifier = Modifier.size(150.dp, 290.dp)) {
     // phoneX = 21.dp, phoneW = 108.dp, phoneY = 23.dp for this 150x290dp box.
     Box(
         Modifier
-            .offset(x = 95.dp, y = 31.dp)
+            .offset(x = 265.dp, y = 50.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(Sc.Lime)
             .padding(horizontal = 8.dp, vertical = 2.dp)
