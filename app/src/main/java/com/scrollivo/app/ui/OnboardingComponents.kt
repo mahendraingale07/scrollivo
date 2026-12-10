@@ -117,7 +117,6 @@ fun StatusIndicator(label: String, enabled: Boolean) = Row(
         text = label,
         color = Sc.TextPrimary,
         style = MaterialTheme.typography.bodyMedium,
-        maxLines = 1,
         modifier = Modifier.weight(1f)
     )
     Spacer(modifier = Modifier.width(8.dp))
