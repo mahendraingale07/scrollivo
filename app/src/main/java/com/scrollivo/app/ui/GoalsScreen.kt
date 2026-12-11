@@ -37,7 +37,7 @@ fun GoalsScreen(vm: MainViewModel) {
         }
 
         ScrollivoCard {
-            ToggleRow("Short-video limit", "Reels + Shorts + TikTok videos per day", settings.countGoalEnabled) { v -> vm.update { it.copy(countGoalEnabled = v) } }
+            ToggleRow("Short-video limit", "Instagram + YouTube + TikTok + Snapchat + Facebook videos per day", settings.countGoalEnabled) { v -> vm.update { it.copy(countGoalEnabled = v) } }
             if (settings.countGoalEnabled) {
                 CountLimitPicker(settings.countGoal) { c -> vm.update { it.copy(countGoal = c) } }
                 val total = counts.values.sum()

@@ -76,7 +76,7 @@ fun InsightsScreen(vm: MainViewModel) {
 
         if (counts.isNotEmpty()) ScrollivoCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { SectionTitle("Short videos"); Tag("Estimated") }
-            Platform.entries.forEach { p -> counts[p]?.let { StatRow("${p.displayName} ${p.shortLabel}", it.toString(), Sc.Lime) } }
+            Platform.entries.forEach { p -> counts[p]?.let { StatRow(p.displayName, it.toString(), Sc.Lime) } }
             StatRow("Total", counts.values.sum().toString(), Sc.Lime)
         }
 

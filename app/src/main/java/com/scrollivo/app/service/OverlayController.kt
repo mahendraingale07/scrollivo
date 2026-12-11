@@ -148,7 +148,7 @@ class OverlayController(
             .filter { it.value > 0 }
             .sortedByDescending { it.value }
         visible.forEach { (pl, cnt) ->
-            p.addView(row("${pl.displayName} ${pl.shortLabel}", cnt.toString(), LIME))
+            p.addView(row(pl.displayName, cnt.toString(), LIME))
         }
         p.addView(row("Total", s.total.toString(), LIME, bold = true))
 

@@ -1,3 +1,16 @@
+## 2026-12-11 (Phase 1 Home redesign verified): logo tiles, gating, TikTok glyph fix
+- `:app:assembleDebug` — succeeded (this run, after ic_tiktok.xml pathData replacement; previous runs also succeeded).
+- `:app:testDebugUnitTest` — 140 passed, 0 skipped, 0 failed (fresh run this segment; counts read from build/test-results JUnit XML).
+- Installed on physical device a72ed41b (Nothing Phone AIN065): `adb -s a72ed41b install -r app-debug.apk` — Success. Verified on device only, per standing preference.
+- Device screenshots this segment: device_home2.png (both hero setup buttons, counters hidden, usage granted), device_home4.png (Platform counters card first appeared after settings-put + am-start without force-stop; TikTok glyph distorted), device_home5.png (all five logo tiles render correctly after TikTok fix: Instagram camera, YouTube play, TikTok note, Snapchat ghost, Facebook f; counts 0), device_goals.png (subtitle "Instagram + YouTube + TikTok + Snapchat + Facebook videos per day", "Today (estimated)" row, no Reels/Shorts wording).
+- Nothing OS quirk: `settings put` for enabled_accessibility_services is cleared across force-stop/relaunch; reliable enable sequence = put enabled list + accessibility_enabled 1, then `am start` MainActivity without force-stop (intent delivered to running instance, ON_RESUME refresh picks it up).
+- Design deviation from Phase 1 spec: CLAUDE.md lime tokens (#C5FF4A/#D6FF75) retained instead of spec's muted olive, per binding project instructions.
+
+## 2026-12-11: Home screen redesign + platform tile glyph fix (PlayArrow-only icons; brand color per tile)
+- `:app:assembleDebug` succeeded (Tile code now uses brand color in a 32dp circle instead of unresolved extended Material icon glyphs).
+- Unit tests: `:app:testDebugUnitTest` — 140 passed, 0 skipped, 0 failed (includes PlatformPresentationTest with displayName assertions, no Reels/Shorts feed-name labels).
+- CLAUDE.md compliance: design tokens black #000000, lime #C5FF4A / #D6FF75, surface #111111, text #FFFFFF / #9A9A9A; no purple; Reels/Shorts time wording removed from domain/overlay/service logs.
+
 ## 2026-12-10: Phase 2 - Scrollivo Logo Implementation (superseded by Phase 3 pad fix below)
 - `:app:assembleDebug` succeeded with all logo changes verified.
 - Launcher icon color fixed: `ic_launcher_foreground.xml` strokeColor changed from teal `#7FE0C8` to brand lime `#8FBF45`.

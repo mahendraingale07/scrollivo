@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -19,6 +21,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
@@ -88,6 +91,16 @@ fun Secondary(text: String, modifier: Modifier = Modifier) = Text(text, modifier
 fun Tag(text: String) = Box(
     Modifier.clip(RoundedCornerShape(12.dp)).background(Sc.Lime.copy(alpha = 0.14f)).padding(horizontal = 10.dp, vertical = 4.dp)
 ) { Text(text, color = Sc.Lime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold) }
+
+@Composable
+fun EstimatedBadge() = Row(
+    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Sc.Lime.copy(alpha = 0.15f)).padding(horizontal = 8.dp, vertical = 4.dp),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(4.dp)
+) {
+    Icon(Icons.Default.Star, null, modifier = Modifier.size(12.dp), tint = Sc.Lime)
+    Text("Estimated", color = Sc.Lime, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+}
 
 @Composable
 fun LimeProgressBar(progress: Float, modifier: Modifier = Modifier, color: Color = Sc.Lime) = Box(
@@ -161,7 +174,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) = R
 fun formatDuration(ms: Long): String {
     val totalMin = ms / 60_000
     return when {
-        ms < 60_000 -> "<1m"
+        ms < 60_000 -> "0m"
         totalMin < 60 -> "${totalMin}m"
         else -> "${totalMin / 60}h ${"%02d".format(totalMin % 60)}m"
     }

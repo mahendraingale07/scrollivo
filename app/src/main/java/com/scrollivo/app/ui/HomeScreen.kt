@@ -1,15 +1,29 @@
 package com.scrollivo.app.ui
 
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.scrollivo.app.R
 import com.scrollivo.app.domain.Platform
 import java.time.LocalTime
 
@@ -20,116 +34,190 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
     val counterOn by vm.counterEnabled.collectAsStateWithLifecycle()
     val summary by vm.todaySummary.collectAsStateWithLifecycle()
     val counts by vm.todayCounts.collectAsStateWithLifecycle()
+    val activity by vm.dailyActivity.collectAsStateWithLifecycle()
     val insight by vm.insight.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val ctx = LocalContext.current
 
     val greeting = LocalTime.now().hour.let { if (it < 12) "Good morning" else if (it < 17) "Good afternoon" else "Good evening" }
 
     ScreenScaffold {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            LogoMark(48.dp)
+        // ---- Header
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            LogoMark(40.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Scrollivo", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+                Text("Track. Understand. Take Control.", style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary)
+            }
+            IconButton(onClick = onOpenProfile) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Sc.TextSecondary)
+            }
+        }
+
+        // ---- Greeting
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(3.dp).height(36.dp).background(Sc.Lime, RoundedCornerShape(2.dp)))
+            Spacer(Modifier.width(12.dp))
             Column {
-                Text(greeting, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-                Secondary("Let's make today intentional.")
+                Text(greeting, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+                Secondary("Make today intentional.")
             }
         }
 
-        // ---- time today
-        val used = summary?.totalMs ?: 0L
-        val limitMs = settings.timeLimitMin * 60_000L
-        ScrollivoCard {
-            when {
-                !hasAccess -> {
-                    SectionTitle("Usage tracking is off")
-                    Secondary("Scrollivo needs Usage Access to measure app time. It won't show made-up numbers without it.")
-                    PrimaryButton("Set up in Profile", onClick = onOpenProfile)
-                }
-                summary == null -> {
-                    SectionTitle("Nothing recorded yet today")
-                    Secondary("Use Instagram, YouTube or TikTok, then come back. Time appears here when you reopen Scrollivo.")
-                }
-                else -> {
-                    val goal = settings.timeGoalEnabled
-                    val progress = if (goal && limitMs > 0) used.toFloat() / limitMs else 0f
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        ProgressRing(progress, 190.dp) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Secondary("Today's usage")
-                                Text(formatDuration(used), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-                                if (goal) Secondary("of ${formatLimit(settings.timeLimitMin)} goal")
-                            }
-                        }
-                    }
-                    if (goal) {
-                        val left = limitMs - used
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text("${(progress * 100).toInt()}% used", color = Sc.Lime, fontWeight = FontWeight.SemiBold)
-                            Secondary(if (left > 0) "${formatDuration(left)} left" else "You've reached today's goal")
-                        }
-                    }
-                }
-            }
-        }
+        // ---- Short Videos Today Hero Card
+        val totalCount = counts.values.sum()
+        val countGoal = if (settings.countGoal > 0) settings.countGoal else 150
+        val countProgress = totalCount.toFloat() / countGoal
+        val countRemaining = (countGoal - totalCount).coerceAtLeast(0)
 
-        // ---- short-video counter
         ScrollivoCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("Short videos today")
-                Tag("Estimated")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp), tint = Sc.Lime)
+                    }
+                    Text("Short videos today", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Sc.TextPrimary)
+                }
+                EstimatedBadge()
             }
-            if (!counterOn) {
-                Secondary("Count Reels, Shorts and TikTok videos as you scroll, with a small floating counter. This is optional and uses an Accessibility service (experimental).")
-                SecondaryButton("Set up counter", onClick = onOpenProfile)
-            } else {
-                val total = counts.values.sum()
-                Text(total.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Sc.Lime)
-                settings.trackedPlatforms().forEach { p -> StatRow("${p.displayName} ${p.shortLabel}", (counts[p] ?: 0).toString(), Sc.Lime) }
-                if (total == 0) Secondary("Counting starts when you swipe through Reels, Shorts or TikTok.")
-                else Secondary("Counts are estimates and can be off by a few.")
-            }
-        }
 
-        // ---- app breakdown
-        summary?.let { s ->
-            if (s.perPlatformMs.isNotEmpty()) ScrollivoCard {
-                SectionTitle("By app")
-                Platform.entries.forEach { p ->
-                    s.perPlatformMs[p]?.let { ms ->
-                        val share = if (s.totalMs > 0) (ms * 100 / s.totalMs).toInt() else 0
-                        StatRow(p.displayName, "${formatDuration(ms)} · $share%")
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(totalCount.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Sc.Lime)
+                        Text("videos\nwatched", style = MaterialTheme.typography.bodyMedium, color = Sc.TextPrimary, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
+                    }
+                    Spacer(Modifier.height(16.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Sc.Track)) {
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(countProgress.coerceIn(0f, 1f)).background(Sc.Lime))
+                        }
+                        Text("${(countProgress * 100).toInt()}%", color = Sc.TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Secondary("$totalCount of $countGoal videos  ·  $countRemaining left")
+                }
+
+                // Visual play button stack
+                Box(Modifier.size(100.dp, 80.dp), contentAlignment = Alignment.CenterEnd) {
+                    Box(Modifier.size(40.dp, 50.dp).offset(x = (-20).dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime.copy(alpha = 0.1f)).border(1.dp, Sc.Lime.copy(alpha = 0.2f), RoundedCornerShape(8.dp)))
+                    Box(Modifier.size(45.dp, 55.dp).offset(x = (-10).dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime.copy(alpha = 0.2f)).border(1.dp, Sc.Lime.copy(alpha = 0.3f), RoundedCornerShape(8.dp)))
+                    Box(Modifier.size(50.dp, 60.dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime).padding(12.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.PlayArrow, null, tint = Sc.Black, modifier = Modifier.size(24.dp))
                     }
                 }
-                Secondary("Time is everything in the app, not only Reels or Shorts.")
             }
-        }
 
-        // ---- goals
-        ScrollivoCard(onClick = onOpenGoals) {
-            SectionTitle("Goals")
-            if (!settings.timeGoalEnabled && !settings.countGoalEnabled) Secondary("No goals set. Tap to add one.")
-            if (settings.timeGoalEnabled) {
-                StatRow("Daily time", "${formatDuration(used)} / ${formatLimit(settings.timeLimitMin)}")
-                LimeProgressBar(if (limitMs > 0) used.toFloat() / limitMs else 0f)
+            if (!counterOn) {
+                SecondaryButton("Set up counter") { onOpenProfile() }
             }
-            if (settings.countGoalEnabled) {
-                val total = counts.values.sum()
-                StatRow("Short videos", "$total / ${settings.countGoal}")
-                LimeProgressBar(if (settings.countGoal > 0) total.toFloat() / settings.countGoal else 0f)
-            }
-        }
-
-        // ---- brain
-        ScrollivoCard(onClick = onOpenBrain) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                ScrollivoImage("brain_sleeping", Modifier.size(64.dp), "Scrollivo Brain")
-                Column {
-                    Text("Level 1 · Awareness", color = Sc.TextPrimary, fontWeight = FontWeight.SemiBold)
-                    Secondary("XP and rewards are coming in a later update.")
+            if (!hasAccess) {
+                SecondaryButton("Enable usage access") {
+                    ctx.startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 }
             }
         }
 
-        insight?.let { ScrollivoCard { Secondary("Today's insight"); Text(it, color = Sc.TextPrimary, fontWeight = FontWeight.SemiBold) } }
-        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        // ---- Platform Counters Row (only once counter + usage access are granted)
+        if (hasAccess && counterOn) {
+        ScrollivoCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                SectionTitle("Platform counters")
+                EstimatedBadge()
+            }
+            Spacer(Modifier.height(4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Platform.entries.forEach { p ->
+                    PlatformTile(p, counts[p] ?: 0, Modifier.weight(1f))
+                }
+            }
+        }
+        }
+
+        // ---- Daily Target / Screen Time Card
+        val usedMs = summary?.totalMs ?: 0L
+        val targetMin = settings.timeLimitMin
+        val usedMin = (usedMs / 60_000).toInt()
+        val targetMs = targetMin * 60_000L
+        val timeProgress = if (targetMs > 0) usedMs.toFloat() / targetMs else 0f
+        val leftMs = (targetMs - usedMs).coerceAtLeast(0)
+
+        ScrollivoCard {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                // Left: Ring
+                Box(contentAlignment = Alignment.Center) {
+                    ProgressRing(timeProgress, 100.dp) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(formatDuration(usedMs), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+                            Text("Screen time", style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary)
+                        }
+                    }
+                }
+
+                // Center: Target info
+                Column(Modifier.weight(1f)) {
+                    Text("Daily target", style = MaterialTheme.typography.labelMedium, color = Sc.TextSecondary)
+                    Text(formatLimit(targetMin), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+                    Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Icon(Icons.Default.Star, null, modifier = Modifier.size(14.dp), tint = Sc.Lime)
+                        Text("${formatDuration(leftMs)} left", color = Sc.Lime, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                // Right: Chart
+                Row(Modifier.height(60.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+                    activity.forEach { valHeight ->
+                        Box(Modifier.width(8.dp).fillMaxHeight(valHeight.coerceIn(0.1f, 1f)).clip(RoundedCornerShape(4.dp)).background(Sc.Lime))
+                    }
+                }
+            }
+        }
+
+        // ---- Today's Insight Card
+        insight?.let { text ->
+            ScrollivoCard(onClick = onOpenBrain) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Sc.Lime.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.Info, null, modifier = Modifier.size(24.dp), tint = Sc.Lime)
+                    }
+                    Column(Modifier.weight(1f)) {
+                        Text("Today's insight", style = MaterialTheme.typography.labelMedium, color = Sc.TextSecondary)
+                        Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Sc.TextPrimary)
+                    }
+                    Icon(Icons.Default.ArrowForward, null, tint = Sc.TextSecondary)
+                }
+            }
+        }
+
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 4.dp)) }
+
+        Spacer(Modifier.height(16.dp))
+    }
+}
+
+@Composable
+fun PlatformTile(platform: Platform, count: Int, modifier: Modifier = Modifier) {
+    val logo = when (platform) {
+        Platform.INSTAGRAM -> R.drawable.ic_instagram
+        Platform.YOUTUBE -> R.drawable.ic_youtube
+        Platform.TIKTOK -> R.drawable.ic_tiktok
+        Platform.SNAPCHAT -> R.drawable.ic_snapchat
+        Platform.FACEBOOK -> R.drawable.ic_facebook
+    }
+
+    Column(
+        modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Sc.SurfaceHigh)
+            .border(1.dp, Sc.Outline, RoundedCornerShape(16.dp))
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Image(painterResource(logo), contentDescription = platform.displayName, modifier = Modifier.size(32.dp))
+        Text(count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        Text(platform.displayName, style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary, maxLines = 1)
     }
 }

@@ -1383,15 +1383,8 @@ class ShortVideoAccessibilityService : AccessibilityService() {
     }
 
     private fun logDetection(platform: Platform, event: String, detail: String) {
-        val feedName = when (platform) {
-            Platform.INSTAGRAM -> "Instagram Reels"
-            Platform.YOUTUBE -> "YouTube Shorts"
-            Platform.TIKTOK -> "TikTok Videos"
-            Platform.SNAPCHAT -> "Snapchat Spotlight"
-            Platform.FACEBOOK -> "Facebook Reels"
-        }
-        Log.d(DETECTOR_TAG, "$feedName | $event | $detail")
-        if (container.settings.state.value.detectionLab) DetectionLab.log("$feedName | $event | $detail")
+        Log.d(DETECTOR_TAG, "${platform.displayName} | $event | $detail")
+        if (container.settings.state.value.detectionLab) DetectionLab.log("${platform.displayName} | $event | $detail")
     }
 
     /** Scans bounded visible IDs/classes only; accessibility text and descriptions are never read. */
