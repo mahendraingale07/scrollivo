@@ -4,9 +4,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 private val timePresets = listOf(30, 45, 60, 90, 120, 180)
@@ -20,7 +22,10 @@ fun GoalsScreen(vm: MainViewModel) {
     val used = summary?.totalMs ?: 0L
 
     ScreenScaffold {
-        Text("Goals", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LogoMark(48.dp)
+            Text("Goals", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        }
 
         ScrollivoCard {
             ToggleRow("Daily time limit", "Instagram + YouTube + TikTok combined", settings.timeGoalEnabled) { v -> vm.update { it.copy(timeGoalEnabled = v) } }
@@ -70,7 +75,7 @@ fun CountLimitPicker(current: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-fun NumberDialog(title: String, initial: Int, min: Int, max: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+private fun NumberDialog(title: String, initial: Int, min: Int, max: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
     var text by remember { mutableStateOf(initial.toString()) }
     val value = text.toIntOrNull()
     val valid = value != null && value in min..max

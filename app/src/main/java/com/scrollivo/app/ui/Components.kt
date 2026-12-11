@@ -33,15 +33,15 @@ import androidx.compose.ui.unit.dp
  * builds and shows [fallback] if tools/Import-ScrollivoAssets.ps1 hasn't been run yet.
  */
 @Composable
-fun ScrollivoImage(name: String, modifier: Modifier = Modifier, contentDescription: String? = null, fallback: @Composable () -> Unit = {}) {
+fun ScrollivoImage(name: String, modifier: Modifier = Modifier, contentDescription: String? = null, contentScale: ContentScale = ContentScale.Fit, fallback: @Composable () -> Unit = {}) {
     val ctx = LocalContext.current
     val id = remember(name) { ctx.resources.getIdentifier(name, "drawable", ctx.packageName) }
-    if (id != 0) Image(painterResource(id), contentDescription, modifier, contentScale = ContentScale.Fit) else fallback()
+    if (id != 0) Image(painterResource(id), contentDescription, modifier, contentScale = contentScale) else fallback()
 }
 
 @Composable
 fun LogoMark(size: Dp = 40.dp) {
-    ScrollivoImage("scrollivo_mark", Modifier.size(size), "Scrollivo") {
+    ScrollivoImage("scrollivo_mark_app", Modifier.size(size), "Scrollivo", contentScale = ContentScale.Fit) {
         Box(Modifier.size(size).clip(RoundedCornerShape(size / 4)).background(Sc.Lime), contentAlignment = Alignment.Center) {
             Text("S", color = Sc.Black, fontWeight = FontWeight.Black)
         }

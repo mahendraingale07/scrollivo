@@ -23,7 +23,10 @@ fun brainAssetFor(level: Int) = when (level) {
 fun BrainScreen() {
     val level = 1 // XP rules aren't implemented yet, so everyone is honestly at level 1.
     ScreenScaffold {
-        Text("Brain", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LogoMark(48.dp)
+            Text("Brain", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        }
         ScrollivoCard {
             ScrollivoImage(brainAssetFor(level), Modifier.size(180.dp).align(Alignment.CenterHorizontally), "Scrollivo Brain")
             Text("Level $level", color = Sc.TextPrimary, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.CenterHorizontally))

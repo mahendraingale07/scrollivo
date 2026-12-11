@@ -29,7 +29,10 @@ fun InsightsScreen(vm: MainViewModel) {
     val values = listOf(1, 7, 30)
 
     ScreenScaffold {
-        Text("Insights", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            LogoMark(48.dp)
+            Text("Insights", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        }
         Segmented(labels, values.indexOf(days).coerceAtLeast(0)) { vm.rangeDays.value = values[it] }
 
         val s = stats
