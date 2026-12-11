@@ -35,7 +35,6 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
     val counterOn by vm.counterEnabled.collectAsStateWithLifecycle()
     val summary by vm.todaySummary.collectAsStateWithLifecycle()
     val counts by vm.todayCounts.collectAsStateWithLifecycle()
-    val activity by vm.dailyActivity.collectAsStateWithLifecycle()
     val insight by vm.insight.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val ctx = LocalContext.current
@@ -70,7 +69,6 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
         val totalCount = counts.values.sum()
         val countGoal = if (settings.countGoal > 0) settings.countGoal else 150
         val countProgress = totalCount.toFloat() / countGoal
-        val countRemaining = (countGoal - totalCount).coerceAtLeast(0)
 
         val videoUsage = UsageThemeProvider.videoUsageLevel(totalCount, settings.countGoal, settings.countGoalEnabled)
 
@@ -85,7 +83,7 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
                 EstimatedBadge()
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(6.dp))
 
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
@@ -93,16 +91,16 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
                         Text(totalCount.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = videoUsage.accent)
                         Text("videos\nwatched", style = MaterialTheme.typography.bodyMedium, color = Sc.TextPrimary, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
                     }
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Sc.Track)) {
                             Box(Modifier.fillMaxHeight().fillMaxWidth(countProgress.coerceIn(0f, 1f)).background(videoUsage.accent))
                         }
                         Text("${(countProgress * 100).toInt()}%", color = Sc.TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Spacer(Modifier.height(6.dp))
+                    Spacer(Modifier.height(4.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Secondary("$totalCount of $countGoal videos  ·  $countRemaining left")
+                        Secondary("$totalCount of $countGoal videos")
                         if (!videoUsage.isNeutral && videoUsage.statusMessage.isNotEmpty()) {
                             Text(videoUsage.statusMessage, style = MaterialTheme.typography.labelSmall, color = videoUsage.accent, fontWeight = FontWeight.Medium)
                         }
@@ -122,56 +120,79 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
 
         // ---- Platform Counters Row (only once counter + usage access are granted)
         if (hasAccess && counterOn) {
-        ScrollivoCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                SectionTitle("Platform counters")
-                EstimatedBadge()
-            }
-            Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Platform.entries.forEach { p ->
-                    PlatformTile(p, counts[p] ?: 0, Modifier.weight(1f))
+            ScrollivoCard {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    SectionTitle("Platform counters")
+                    EstimatedBadge()
+                }
+                Spacer(Modifier.height(2.dp))
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Platform.entries.forEach { p ->
+                        PlatformTile(p, counts[p] ?: 0, Modifier.weight(1f))
+                    }
                 }
             }
-        }
         }
 
         // ---- Daily Target / Screen Time Card
         val usedMs = summary?.totalMs ?: 0L
         val targetMin = settings.timeLimitMin
-        val usedMin = (usedMs / 60_000).toInt()
         val targetMs = targetMin * 60_000L
         val timeProgress = if (targetMs > 0) usedMs.toFloat() / targetMs else 0f
-        val leftMs = (targetMs - usedMs).coerceAtLeast(0)
+        val remainingMs = (targetMs - usedMs).coerceAtLeast(0)
+        val overMs = (usedMs - targetMs).coerceAtLeast(0)
         val screenTimeUsage = UsageThemeProvider.screenTimeUsageLevel(usedMs, targetMin, settings.timeGoalEnabled)
 
         ScrollivoCard {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                // Left: Ring
-                Box(contentAlignment = Alignment.Center) {
-                    ProgressRing(timeProgress, 100.dp, color = screenTimeUsage.accent) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left: screen-time ring with fixed space and centred text
+                Box(Modifier.size(104.dp), contentAlignment = Alignment.Center) {
+                    ProgressRing(
+                        timeProgress,
+                        104.dp,
+                        stroke = 11.9.dp,
+                        color = screenTimeUsage.accent
+                    ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(formatDuration(usedMs), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-                            Text("Screen time", style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary)
+                            Text(
+                                formatDuration(usedMs),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = Sc.TextPrimary
+                            )
+                            Text(
+                                "Screen time",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Sc.TextSecondary
+                            )
                         }
                     }
                 }
 
-                // Center: Target info
+                // Right: target details, flexible width
                 Column(Modifier.weight(1f)) {
                     Text("Daily target", style = MaterialTheme.typography.labelMedium, color = Sc.TextSecondary)
                     Text(formatLimit(targetMin), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.Star, null, modifier = Modifier.size(14.dp), tint = screenTimeUsage.accent)
-                        Text("${formatDuration(leftMs)} left", color = screenTimeUsage.accent, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            if (overMs > 0) "${formatDuration(overMs)} over target" else "${formatDuration(remainingMs)} left",
+                            color = screenTimeUsage.accent,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
                     }
-                }
-
-                // Right: Chart
-                Row(Modifier.height(60.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
-                    activity.forEach { valHeight ->
-                        Box(Modifier.width(8.dp).fillMaxHeight(valHeight.coerceIn(0.1f, 1f)).clip(RoundedCornerShape(4.dp)).background(screenTimeUsage.accent))
+                    Spacer(Modifier.height(10.dp))
+                    Text("Screen time across tracked apps", style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Platform.entries.forEach { p ->
+                            Image(painterResource(platformLogo(p)), contentDescription = p.displayName, modifier = Modifier.size(20.dp))
+                        }
                     }
                 }
             }
@@ -180,11 +201,14 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
         // ---- Today's Insight Card
         insight?.let { text ->
             ScrollivoCard(onClick = onOpenBrain) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(Sc.Lime.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Info, null, modifier = Modifier.size(24.dp), tint = Sc.Lime)
                     }
-                    Column(Modifier.weight(1f)) {
+                    Column(
+                        Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
                         Text("Today's insight", style = MaterialTheme.typography.labelMedium, color = Sc.TextSecondary)
                         Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Sc.TextPrimary)
                     }
@@ -201,25 +225,27 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
 
 @Composable
 fun PlatformTile(platform: Platform, count: Int, modifier: Modifier = Modifier) {
-    val logo = when (platform) {
-        Platform.INSTAGRAM -> R.drawable.ic_instagram
-        Platform.YOUTUBE -> R.drawable.ic_youtube
-        Platform.TIKTOK -> R.drawable.ic_tiktok
-        Platform.SNAPCHAT -> R.drawable.ic_snapchat
-        Platform.FACEBOOK -> R.drawable.ic_facebook
-    }
+    val logo = platformLogo(platform)
 
     Column(
         modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(Sc.SurfaceHigh)
-            .border(1.dp, Sc.Outline, RoundedCornerShape(16.dp))
-            .padding(horizontal = 4.dp, vertical = 12.dp),
+            .border(1.dp, Sc.Outline, RoundedCornerShape(14.dp))
+            .padding(horizontal = 2.dp, vertical = 5.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
-        Image(painterResource(logo), contentDescription = platform.displayName, modifier = Modifier.size(32.dp))
+        Image(painterResource(logo), contentDescription = platform.displayName, modifier = Modifier.size(28.dp))
         Text(count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-        Text(platform.displayName, style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
+        Text(platform.displayName, style = MaterialTheme.typography.labelSmall, color = Sc.TextPrimary, maxLines = 1, softWrap = false, fontSize = 10.sp, modifier = Modifier.padding(bottom = 2.dp))
     }
+}
+
+private fun platformLogo(platform: Platform): Int = when (platform) {
+    Platform.INSTAGRAM -> R.drawable.ic_instagram
+    Platform.YOUTUBE -> R.drawable.ic_youtube
+    Platform.TIKTOK -> R.drawable.ic_tiktok
+    Platform.SNAPCHAT -> R.drawable.ic_snapchat
+    Platform.FACEBOOK -> R.drawable.ic_facebook
 }

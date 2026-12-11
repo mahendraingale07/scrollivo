@@ -1505,7 +1505,8 @@ class ShortVideoAccessibilityService : AccessibilityService() {
             trackedPlatforms = s.trackedPlatforms(),
             sessionMs = elapsed,
             goalLabel = if (s.countGoalEnabled) "$total / ${s.countGoal}" else null,
-            accent = videoUsage.accent.toArgb()
+            accent = videoUsage.accent.toArgb(),
+            statusMessage = if (videoUsage.isNeutral) "" else videoUsage.statusMessage
         )
     }
 
