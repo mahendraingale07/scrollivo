@@ -14,9 +14,9 @@ class UsageThemeTest {
             79f to UsageLevel.NORMAL,
             80f to UsageLevel.APPROACHING,
             99f to UsageLevel.APPROACHING,
-            100f to UsageLevel.TARGET_ACHIEVED,
-            149f to UsageLevel.TARGET_ACHIEVED,
-            150f to UsageLevel.OVERUSE,
+            100f to UsageLevel.TARGET_REACHED,
+            124f to UsageLevel.TARGET_REACHED,
+            125f to UsageLevel.OVERUSE,
             199f to UsageLevel.OVERUSE,
             200f to UsageLevel.HEAVY_OVERUSE,
             500f to UsageLevel.HEAVY_OVERUSE
@@ -51,9 +51,9 @@ class UsageThemeTest {
     }
 
     @Test fun screenTimeUsageLevelUsesScreenTimeAgainstTargetMinutes() {
-        // target 100 min, used 120 min -> 120% target achieved
+        // target 100 min, used 120 min -> 120% target reached (overuse starts at 125%)
         val screen = UsageThemeProvider.screenTimeUsageLevel(120L * 60_000L, 100, true)
-        assertEquals(UsageLevel.TARGET_ACHIEVED, screen.level)
+        assertEquals(UsageLevel.TARGET_REACHED, screen.level)
         // target 10 min, used 9 min -> 90% approaching
         val screenLow = UsageThemeProvider.screenTimeUsageLevel(9L * 60_000L, 10, true)
         assertEquals(UsageLevel.APPROACHING, screenLow.level)

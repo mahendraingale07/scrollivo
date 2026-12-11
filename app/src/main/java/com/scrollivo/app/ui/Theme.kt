@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
  *
  * Usage accent states (Phase 3 — accent elements only; cards stay black):
  *   Normal 0–79%: #8FBF45   Approaching 80–99%: #E6B83F
- *   Target achieved 100–149%: #F59B36   Overuse 150–199%: #FF777D
+ *   Target Reached 100–124%: #F59B36   Overuse 125–199%: #FF777D
  *   Heavy overuse 200%+: #FF4658
  */
 object Sc {
@@ -34,7 +34,7 @@ object Sc {
     // Usage accent states (see ui/theme/usage/UsageTheme.kt for the resolver)
     val AccentNormal = Lime                    // #8FBF45  0–79%
     val AccentApproaching = Color(0xFFE6B83F)  // 80–99%
-    val AccentTargetAchieved = Color(0xFFF59B36) // 100–149%
+    val AccentTargetReached = Color(0xFFF59B36) // 100–124%
     val AccentOveruse = Color(0xFFFF777D)      // 150–199%
     val AccentHeavyOveruse = Color(0xFFFF4658) // 200%+
 }

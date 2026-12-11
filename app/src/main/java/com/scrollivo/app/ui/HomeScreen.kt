@@ -85,6 +85,8 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
                 EstimatedBadge()
             }
 
+            Spacer(Modifier.height(18.dp))
+
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -98,8 +100,13 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
                         }
                         Text("${(countProgress * 100).toInt()}%", color = Sc.TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
-                    Spacer(Modifier.height(8.dp))
-                    Secondary("$totalCount of $countGoal videos  ·  $countRemaining left")
+                    Spacer(Modifier.height(6.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Secondary("$totalCount of $countGoal videos  ·  $countRemaining left")
+                        if (!videoUsage.isNeutral && videoUsage.statusMessage.isNotEmpty()) {
+                            Text(videoUsage.statusMessage, style = MaterialTheme.typography.labelSmall, color = videoUsage.accent, fontWeight = FontWeight.Medium)
+                        }
+                    }
                 }
             }
 
@@ -121,7 +128,7 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
                 EstimatedBadge()
             }
             Spacer(Modifier.height(4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Platform.entries.forEach { p ->
                     PlatformTile(p, counts[p] ?: 0, Modifier.weight(1f))
                 }
@@ -207,12 +214,12 @@ fun PlatformTile(platform: Platform, count: Int, modifier: Modifier = Modifier) 
             .clip(RoundedCornerShape(16.dp))
             .background(Sc.SurfaceHigh)
             .border(1.dp, Sc.Outline, RoundedCornerShape(16.dp))
-            .padding(vertical = 12.dp),
+            .padding(horizontal = 4.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Image(painterResource(logo), contentDescription = platform.displayName, modifier = Modifier.size(32.dp))
         Text(count.toString(), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-        Text(platform.displayName, style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary, maxLines = 1)
+        Text(platform.displayName, style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary, maxLines = 1, modifier = Modifier.padding(bottom = 4.dp))
     }
 }

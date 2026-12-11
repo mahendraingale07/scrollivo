@@ -4,20 +4,29 @@ import androidx.compose.ui.graphics.Color
 import com.scrollivo.app.ui.Sc
 
 /** The five usage states derived from actual / target * 100.
- * Boundaries: 0-79% Normal, 80-99% Approaching, 100-149% Target achieved,
- * 150-199% Overuse, 200%+ Heavy overuse.
+ * Boundaries: 0-79% Normal, 80-99% Approaching, 100-124% Target Reached,
+ * 125-199% Overuse, 200%+ Heavy overuse.
  */
 enum class UsageLevel {
-    NORMAL, APPROACHING, TARGET_ACHIEVED, OVERUSE, HEAVY_OVERUSE
+    NORMAL, APPROACHING, TARGET_REACHED, OVERUSE, HEAVY_OVERUSE
 }
 
-/** Resolved accent colour for one usage state. Accent elements only; cards stay black.
- * When there is no usable target or data, [isNeutral] is true and [accent] is the neutral text grey. */
+/** Resolved accent colour for one usage state. Accent elements only; cards stay black. */
 data class UsageColorScheme(
     val level: UsageLevel,
     val accent: Color,
-    val isNeutral: Boolean = false
+    val isNeutral: Boolean = false,
+    val statusMessage: String = ""
 )
+
+/** Human-readable status line for each usage state. */
+object UsageStatusMessage {
+    val normal = "Within your target"
+    val approaching = "Almost at your target"
+    val targetReached = "Daily target reached"
+    val overuse = "You're exceeding your target"
+    val heavyOveruse = "Heavy overuse"
+}
 
 /** Pure, Android-free resolver: percentage = actual / target * 100. Unit-testable. */
 object UsageThemeResolver {
@@ -26,11 +35,11 @@ object UsageThemeResolver {
 
     fun fromPercentage(percentage: Float): UsageColorScheme =
         when {
-            percentage < 80f -> UsageColorScheme(UsageLevel.NORMAL, Sc.AccentNormal)
-            percentage < 100f -> UsageColorScheme(UsageLevel.APPROACHING, Sc.AccentApproaching)
-            percentage < 150f -> UsageColorScheme(UsageLevel.TARGET_ACHIEVED, Sc.AccentTargetAchieved)
-            percentage < 200f -> UsageColorScheme(UsageLevel.OVERUSE, Sc.AccentOveruse)
-            else -> UsageColorScheme(UsageLevel.HEAVY_OVERUSE, Sc.AccentHeavyOveruse)
+            percentage < 80f -> UsageColorScheme(UsageLevel.NORMAL, Sc.AccentNormal, statusMessage = UsageStatusMessage.normal)
+            percentage < 100f -> UsageColorScheme(UsageLevel.APPROACHING, Sc.AccentApproaching, statusMessage = UsageStatusMessage.approaching)
+            percentage < 125f -> UsageColorScheme(UsageLevel.TARGET_REACHED, Sc.AccentTargetReached, statusMessage = UsageStatusMessage.targetReached)
+            percentage < 200f -> UsageColorScheme(UsageLevel.OVERUSE, Sc.AccentOveruse, statusMessage = UsageStatusMessage.overuse)
+            else -> UsageColorScheme(UsageLevel.HEAVY_OVERUSE, Sc.AccentHeavyOveruse, statusMessage = UsageStatusMessage.heavyOveruse)
         }
 
     /** No target, disabled target, or no data: neutral presentation. */

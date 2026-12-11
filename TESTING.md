@@ -1,3 +1,13 @@
+## 2026-12-11 (Home refinement + final usage colour threshold 150% -> 125%):
+- `:app:testDebugUnitTest :app:assembleDebug` — succeeded. All unit tests pass; debug APK builds cleanly (device test deferred to user per spec §5).
+- Threshold change: Overuse now starts at 125% (was 150%). Final bands: Normal 0–79% (#8FBF45), Approaching 80–99% (#E6B83F), Target Reached 100–124% (#F59B36), Overuse 125–199% (#FF777D), Heavy Overuse 200%+ (#FF4658). Status label "Target Reached" (never "Target Achieved"); status messages: Normal "Within your target", Approaching "Almost at your target", Target Reached "Daily target reached", Overuse "You're exceeding your target", Heavy Overuse "Heavy overuse".
+- ui/theme/usage/UsageTheme.kt: `percentage < 150f` → `percentage < 125f`; `TARGET_ACHIEVED` renamed to `TARGET_REACHED`; added `statusMessage` field to `UsageColorScheme` + `UsageStatusMessage` object; KDoc ranges updated. `noData` neutral unchanged.
+- ui/Theme.kt: `AccentTargetAchieved` → `AccentTargetReached`; range comments updated to 100–124% / 125–199%; hexes unchanged.
+- ui/HomeScreen.kt: hero card adds compact `videoUsage.statusMessage` (tinted accent, labelSmall, hidden when neutral); hero count/bar spacing/typography refined; platform tile spacing widened 8dp → 10dp with horizontal padding on tile; Daily Target keeps independent `screenTimeUsage` colour + activity bars untouched. Bottom nav untouched.
+- UsageThemeTest.kt: boundary map 149→124 / 150→OVERUSE at TARGET_REACHED/OVERUSE; screen-time test 120% → TARGET_REACHED; enum references renamed. No assertions weakened.
+- Overlay: NO code change — bubble + panel derive accent from `videoUsageLevel` (same resolver as Home), so 125% threshold flows automatically; size/position/shape/visibility/click/minimize/tracking untouched.
+- Strict protection confirmed (grep): no references to `TARGET_ACHIEVED`, `Target Achieved`, `150f`, or `AccentTargetAchieved` remain in main sources; CountingEngine/DetectionService/TrackingSessionManager/UsageEventSource/Room/entities/dedup/ad-exclusion/duration-formatting untouched.
+
 ## 2026-12-11 (Home refinement + dynamic usage theme + overlay sync):
 - `:app:assembleDebug` — succeeded (this run, after Phase 1-6 retoken; tasks reported `testDebugUnitTest` + `assembleDebug` success).
 - `:app:testDebugUnitTest` — 146 passed, 0 skipped, 0 failed (140 pre-existing + 6 new in UsageThemeTest: boundaries 79/80/99/100/149/150/199/200, percentage actual/target*100, zero/negative target, video vs screen-time independence, disabled-goal neutral, accent hex #8FBF45/#E6B83F/#F59B36/#FF777D/#FF4658).
