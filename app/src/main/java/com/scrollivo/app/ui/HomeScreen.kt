@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scrollivo.app.R
 import com.scrollivo.app.domain.Platform
+import com.scrollivo.app.ui.theme.usage.UsageThemeProvider
 import java.time.LocalTime
 
 @Composable
@@ -71,11 +72,13 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
         val countProgress = totalCount.toFloat() / countGoal
         val countRemaining = (countGoal - totalCount).coerceAtLeast(0)
 
+        val videoUsage = UsageThemeProvider.videoUsageLevel(totalCount, settings.countGoal, settings.countGoalEnabled)
+
         ScrollivoCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp), tint = Sc.Lime)
+                    Box(Modifier.size(28.dp).clip(RoundedCornerShape(8.dp)).background(videoUsage.accent.copy(alpha = 0.15f)), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Default.PlayArrow, null, modifier = Modifier.size(16.dp), tint = videoUsage.accent)
                     }
                     Text("Short videos today", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Sc.TextPrimary)
                 }
@@ -85,27 +88,18 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(totalCount.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = Sc.Lime)
+                        Text(totalCount.toString(), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Bold, color = videoUsage.accent)
                         Text("videos\nwatched", style = MaterialTheme.typography.bodyMedium, color = Sc.TextPrimary, lineHeight = 18.sp, modifier = Modifier.padding(bottom = 8.dp))
                     }
                     Spacer(Modifier.height(16.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.weight(1f).height(12.dp).clip(RoundedCornerShape(6.dp)).background(Sc.Track)) {
-                            Box(Modifier.fillMaxHeight().fillMaxWidth(countProgress.coerceIn(0f, 1f)).background(Sc.Lime))
+                            Box(Modifier.fillMaxHeight().fillMaxWidth(countProgress.coerceIn(0f, 1f)).background(videoUsage.accent))
                         }
                         Text("${(countProgress * 100).toInt()}%", color = Sc.TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
                     }
                     Spacer(Modifier.height(8.dp))
                     Secondary("$totalCount of $countGoal videos  ·  $countRemaining left")
-                }
-
-                // Visual play button stack
-                Box(Modifier.size(100.dp, 80.dp), contentAlignment = Alignment.CenterEnd) {
-                    Box(Modifier.size(40.dp, 50.dp).offset(x = (-20).dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime.copy(alpha = 0.1f)).border(1.dp, Sc.Lime.copy(alpha = 0.2f), RoundedCornerShape(8.dp)))
-                    Box(Modifier.size(45.dp, 55.dp).offset(x = (-10).dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime.copy(alpha = 0.2f)).border(1.dp, Sc.Lime.copy(alpha = 0.3f), RoundedCornerShape(8.dp)))
-                    Box(Modifier.size(50.dp, 60.dp).clip(RoundedCornerShape(8.dp)).background(Sc.Lime).padding(12.dp), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.PlayArrow, null, tint = Sc.Black, modifier = Modifier.size(24.dp))
-                    }
                 }
             }
 
@@ -142,12 +136,13 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
         val targetMs = targetMin * 60_000L
         val timeProgress = if (targetMs > 0) usedMs.toFloat() / targetMs else 0f
         val leftMs = (targetMs - usedMs).coerceAtLeast(0)
+        val screenTimeUsage = UsageThemeProvider.screenTimeUsageLevel(usedMs, targetMin, settings.timeGoalEnabled)
 
         ScrollivoCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 // Left: Ring
                 Box(contentAlignment = Alignment.Center) {
-                    ProgressRing(timeProgress, 100.dp) {
+                    ProgressRing(timeProgress, 100.dp, color = screenTimeUsage.accent) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(formatDuration(usedMs), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
                             Text("Screen time", style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary)
@@ -161,15 +156,15 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
                     Text(formatLimit(targetMin), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Icon(Icons.Default.Star, null, modifier = Modifier.size(14.dp), tint = Sc.Lime)
-                        Text("${formatDuration(leftMs)} left", color = Sc.Lime, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
+                        Icon(Icons.Default.Star, null, modifier = Modifier.size(14.dp), tint = screenTimeUsage.accent)
+                        Text("${formatDuration(leftMs)} left", color = screenTimeUsage.accent, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
                 // Right: Chart
                 Row(Modifier.height(60.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
                     activity.forEach { valHeight ->
-                        Box(Modifier.width(8.dp).fillMaxHeight(valHeight.coerceIn(0.1f, 1f)).clip(RoundedCornerShape(4.dp)).background(Sc.Lime))
+                        Box(Modifier.width(8.dp).fillMaxHeight(valHeight.coerceIn(0.1f, 1f)).clip(RoundedCornerShape(4.dp)).background(screenTimeUsage.accent))
                     }
                 }
             }

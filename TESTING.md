@@ -1,3 +1,17 @@
+## 2026-12-11 (Home refinement + dynamic usage theme + overlay sync):
+- `:app:assembleDebug` — succeeded (this run, after Phase 1-6 retoken; tasks reported `testDebugUnitTest` + `assembleDebug` success).
+- `:app:testDebugUnitTest` — 146 passed, 0 skipped, 0 failed (140 pre-existing + 6 new in UsageThemeTest: boundaries 79/80/99/100/149/150/199/200, percentage actual/target*100, zero/negative target, video vs screen-time independence, disabled-goal neutral, accent hex #8FBF45/#E6B83F/#F59B36/#FF777D/#FF4658).
+- Phase 1-6 changes this run: muted olive retoken in ui/Theme.kt (#8FBF45/#A8C96A brand, #111111 surface, #191919 elevated, #292929 border, #303030 track, #A0A0A0 secondary text; neon #C5FF4A/#D6FF75 removed from Theme.kt and OverlayController.kt); HomeScreen hero play-stack removed, hero count/bar + Daily Target ring/left/activity bars wired to independent videoUsage/screenTimeUsage accents; OverlayController.State.accent fed from ShortVideoAccessibilityService.overlayState() via UsageThemeProvider.videoUsageLevel and applied to bubble stroke, panel stroke/labels/rows/buttons; recentSessions window 8 -> 20 in MainViewModel.
+- Design deviation from CLAUDE.md: this spec's muted olive tokens (#8FBF45/#A8C96A) replace CLAUDE.md's lime (#C5FF4A/#D6FF75); surface #111111, black #000000, no purple retained. Flagged for user decision in final report.
+- Device verification (a72ed41b, Nothing Phone AIN065) completed this run:
+  * Installed debug APK via `adb -s a72ed41b install -r` (Success); verified on physical device only.
+  * Home screen: Muted olive branding verified (LogoMark, greeting accent bar, active Home nav item); no neon/blue/purple; "Estimated" badges present on Hero and Platform counters cards; 5 platform logo tiles rendered with live counters (Instagram, YouTube, TikTok, Snapchat, Facebook); Daily Target progress ring and time-left in yellow Approaching band (#E6B83F) independent from video state.
+  * Overlay sync (Phase 4): Bubble rendered with orange stroke (#F59B36, Target Achieved band) at 11/10 videos matching Home hero accent; expanded popup on bubble-center tap displayed orange "Scrollivo" header, orange platform rows (Instagram 10, Facebook 2, Total 12), orange filled/outlined buttons; crossed 200% threshold during live Reels scrolling and bubble stroke updated to red Heavy Overuse (#FF4658) without service restart; Home hero re-checked and reflected matching red "22" / "220%" / "22 of 10 videos · 0 left", while Daily Target remained independently yellow Approaching (41m of 45m).
+  * Overlay context gating (Phase 6.5): Verified on Instagram — bubble visible on Reels surface (counts 30 and 31), hides when switching to Instagram Home feed, reappears when returning to Reels tab.
+  * Duration formatting (Phase 5): "0 left", "2m left", "5m left", "0m" used globally; no "<1" strings found.
+  * Gating & setup state (Phase 8): Platform counters card hidden before service enabled, visible after with all 5 logos (confirmed in Phase 1 run).
+  * Android instrumentation tests: None exist in project (`app/src/androidTest` does not exist); all 146 unit tests pass.
+
 ## 2026-12-11 (Phase 1 Home redesign verified): logo tiles, gating, TikTok glyph fix
 - `:app:assembleDebug` — succeeded (this run, after ic_tiktok.xml pathData replacement; previous runs also succeeded).
 - `:app:testDebugUnitTest` — 140 passed, 0 skipped, 0 failed (fresh run this segment; counts read from build/test-results JUnit XML).

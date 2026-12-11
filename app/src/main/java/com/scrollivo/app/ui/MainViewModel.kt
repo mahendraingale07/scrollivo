@@ -107,7 +107,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }.toMap()
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    val recentSessions: StateFlow<List<SessionEntity>> = sessionDao.observeRecent(8)
+    val recentSessions: StateFlow<List<SessionEntity>> = sessionDao.observeRecent(20)  // last 20 video-session records
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun update(block: (SettingsState) -> SettingsState) = container.settings.update(block)
