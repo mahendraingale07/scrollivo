@@ -7,9 +7,13 @@ enum class Platform(val displayName: String, val shortLabel: String, val package
     SNAPCHAT("Snapchat", "Spotlight", setOf("com.snapchat.android")),
     FACEBOOK("Facebook", "Reels", setOf("com.facebook.katana"));
 
+    val feedName: String get() = "$displayName $shortLabel"
+
     companion object {
         val allPackages: Set<String> = entries.flatMap { it.packages }.toSet()
         fun fromPackage(pkg: String): Platform? = entries.firstOrNull { pkg in it.packages }
+        fun installedPackages(installed: Set<String>): Map<Platform, Set<String>> =
+            entries.associate { p -> p to (p.packages.intersect(installed)) }.filterValues { it.isNotEmpty() }
     }
 }
 
