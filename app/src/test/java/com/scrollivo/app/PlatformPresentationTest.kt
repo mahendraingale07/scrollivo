@@ -15,9 +15,9 @@ class PlatformPresentationTest {
             setOf(Platform.INSTAGRAM, Platform.YOUTUBE, Platform.TIKTOK, Platform.SNAPCHAT, Platform.FACEBOOK),
             Platform.entries.toSet()
         )
-        assertEquals("Instagram Reels", Platform.INSTAGRAM.feedName)
-        assertEquals("YouTube Shorts", Platform.YOUTUBE.feedName)
-        assertEquals("Snapchat Spotlight", Platform.SNAPCHAT.feedName)
+        assertEquals("Instagram", Platform.INSTAGRAM.displayName)
+        assertEquals("YouTube", Platform.YOUTUBE.displayName)
+        assertEquals("Snapchat", Platform.SNAPCHAT.displayName)
         assertTrue(Platform.FACEBOOK.packages.contains("com.facebook.katana"))
         assertTrue(Platform.TIKTOK.packages.contains("com.zhiliaoapp.musically"))
     }

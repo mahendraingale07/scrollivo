@@ -57,6 +57,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (list.isEmpty()) null else DailySummary.from(list, startMs(d), startMs(d.plusDays(1)))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** 6 activity bars for the Home screen chart. */
+    val dailyActivity: StateFlow<List<Float>> = todaySessions.map { list ->
+        val buckets = FloatArray(6)
+        val dayStart = startMs(today.value)
+        list.forEach { s ->
+            val start = maxOf(s.startMs, dayStart)
+            val end = s.endMs
+            if (end > start) {
+                val idx = ((start - dayStart) / (4 * 3600_000L)).toInt().coerceIn(0, 5)
+                buckets[idx] += (end - start).toFloat()
+            }
+        }
+        val max = buckets.maxOrNull()?.takeIf { it > 0 } ?: 1f
+        buckets.map { it / max }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), List(6) { 0f })
+
     val todayCounts: StateFlow<Map<Platform, Int>> = today
         .flatMapLatest { countDao.observeDay(it.toString()) }
         .map { rows -> rows.mapNotNull { r -> Platform.entries.firstOrNull { it.name == r.platform }?.let { it to r.count } }.toMap() }
@@ -91,7 +107,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 }.toMap()
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
-    val recentSessions: StateFlow<List<SessionEntity>> = sessionDao.observeRecent(8)
+    val recentSessions: StateFlow<List<SessionEntity>> = sessionDao.observeRecent(20)  // last 20 video-session records
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun update(block: (SettingsState) -> SettingsState) = container.settings.update(block)

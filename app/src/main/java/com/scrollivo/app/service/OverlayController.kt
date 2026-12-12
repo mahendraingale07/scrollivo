@@ -11,8 +11,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowManager
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.content.ContextCompat
+import com.scrollivo.app.R
 import com.scrollivo.app.domain.Platform
 import kotlin.math.abs
 
@@ -32,7 +35,11 @@ class OverlayController(
         val perPlatform: Map<Platform, Int>,
         val trackedPlatforms: List<Platform>,
         val sessionMs: Long,
-        val goalLabel: String?
+        val goalLabel: String?,
+        /** Accent colour from the usage theme (video usage level). Applied to bubble stroke, panel stroke, buttons and titles. */
+        val accent: Int = 0xFF8FBF45.toInt(),
+        /** Video-usage status line (e.g. "Within your target"); empty when neutral/no-data so the panel hides it. */
+        val statusMessage: String = ""
     )
 
     private val wm = context.getSystemService(Context.WINDOW_SERVICE) as WindowManager
@@ -53,6 +60,8 @@ class OverlayController(
         if (dismissedForVisit || bubble != null) return
         val size = dp(52)
         val dm = context.resources.displayMetrics
+        val s = stateProvider()
+        val accent = s.accent
         val tv = TextView(context).apply {
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
@@ -62,7 +71,7 @@ class OverlayController(
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(Color.BLACK)
-                setStroke(dp(2), LIME)
+                setStroke(dp(2), accent)
             }
         }
         val lp = WindowManager.LayoutParams(
@@ -96,11 +105,17 @@ class OverlayController(
         bubbleLp = null
     }
 
-    /** Refreshes the bubble text (and the panel if it is open). */
+    /** Refreshes the bubble text, accent colour, and the panel if it is open. */
     fun update() {
         val s = stateProvider()
         bubble?.text = if (s.total > 999) "999+" else s.total.toString()
+        bubble?.let { applyAccent(it, s.accent) }
         if (panel != null) { closePanel(); openPanel() }
+    }
+
+    /** Re-applies the bubble's stroke colour without touching size/position/visibility. */
+    private fun applyAccent(tv: TextView, accent: Int) {
+        (tv.background as? GradientDrawable)?.setStroke(dp(2), accent)
     }
 
     private fun attachDrag(v: View, lp: WindowManager.LayoutParams) {
@@ -138,27 +153,50 @@ class OverlayController(
             background = GradientDrawable().apply {
                 cornerRadius = dp(22).toFloat()
                 setColor(SURFACE)
-                setStroke(dp(1), 0x66C5FF4A)
+                setStroke(dp(1), accentWithAlpha(s.accent, 0x66))
             }
         }
-        p.addView(label("Scrollivo", LIME, 13f, bold = true))
-        p.addView(label("Today's scrolling (estimated)", Color.WHITE, 17f, bold = true).also { it.setPadding(0, dp(2), 0, dp(10)) })
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            val logo = ImageView(context).apply {
+                setImageResource(R.drawable.scrollivo_mark_app)
+                contentDescription = "Scrollivo"
+            }
+            addView(logo, LinearLayout.LayoutParams(dp(30), dp(30)).also { it.marginEnd = dp(10) })
+            val titles = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
+            titles.addView(label("Scrollivo", Color.WHITE, 16f, bold = true))
+            titles.addView(label("Track. Understand. Take Control.", 0xFF9A9A9A.toInt(), 11f))
+            addView(titles)
+        }
+        p.addView(header)
+        p.addView(label("Today's scrolling (estimated)", Color.WHITE, 17f, bold = true).also { it.setPadding(0, dp(8), 0, dp(8)) })
         // Only non-zero per-app counts, sorted most-watched first.
         val visible = s.perPlatform.entries
             .filter { it.value > 0 }
             .sortedByDescending { it.value }
         visible.forEach { (pl, cnt) ->
-            p.addView(row("${pl.displayName} ${pl.shortLabel}", cnt.toString(), LIME))
+            p.addView(platformRow(pl, cnt, s.accent))
         }
-        p.addView(row("Total", s.total.toString(), LIME, bold = true))
+        val divider = View(context).apply { setBackgroundColor(0xFF292929.toInt()) }
+        p.addView(
+            divider,
+            LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1)).also {
+                it.topMargin = dp(6); it.bottomMargin = dp(6)
+            }
+        )
+        p.addView(row("Total", s.total.toString(), s.accent, bold = true))
+        if (s.statusMessage.isNotBlank()) {
+            p.addView(label(s.statusMessage, s.accent, 13f, bold = true).also { it.setPadding(0, dp(2), 0, 0) })
+        }
 
         val buttons = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, dp(14), 0, 0)
         }
-        buttons.addView(button("Open Scrollivo", filled = true) { closePanel(); onOpenApp() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f))
+        buttons.addView(button("Open Scrollivo", filled = true, accent = s.accent) { closePanel(); onOpenApp() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f))
         buttons.addView(View(context), LinearLayout.LayoutParams(dp(8), 1))
-        buttons.addView(button("Minimize", filled = false) { closePanel() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        buttons.addView(button("Minimize", filled = false, accent = s.accent) { closePanel() }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         p.addView(buttons)
         p.addView(label("Hide for this visit", 0xFF9A9A9A.toInt(), 12f).also {
             it.gravity = Gravity.CENTER
@@ -167,7 +205,7 @@ class OverlayController(
         })
 
         val x = (lp0.x + lp0.width - width).coerceIn(dp(8), dm.widthPixels - width - dp(8))
-        val estHeight = dp(300)
+        val estHeight = dp(360)
         val below = lp0.y + lp0.height + dp(8)
         val y = if (below + estHeight > dm.heightPixels) (lp0.y - estHeight).coerceAtLeast(dp(24)) else below
         val lp = WindowManager.LayoutParams(
@@ -196,23 +234,46 @@ class OverlayController(
         addView(label(right, rightColor, 15f, bold = true))
     }
 
-    private fun button(text: String, filled: Boolean, onClick: () -> Unit) = TextView(context).apply {
+    private fun platformRow(platform: Platform, count: Int, accent: Int) = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER_VERTICAL
+        setPadding(0, dp(4), 0, dp(4))
+        val icon = ImageView(context).apply {
+            setImageDrawable(ContextCompat.getDrawable(context, platformDrawableRes(platform)))
+            contentDescription = platform.displayName
+        }
+        addView(icon, LinearLayout.LayoutParams(dp(22), dp(22)).also { it.marginEnd = dp(10) })
+        addView(label(platform.displayName, Color.WHITE, 14f), LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(label(count.toString(), accent, 15f, bold = true))
+    }
+
+    private fun platformDrawableRes(platform: Platform): Int = when (platform) {
+        Platform.INSTAGRAM -> R.drawable.ic_instagram
+        Platform.YOUTUBE -> R.drawable.ic_youtube
+        Platform.TIKTOK -> R.drawable.ic_tiktok
+        Platform.SNAPCHAT -> R.drawable.ic_snapchat
+        Platform.FACEBOOK -> R.drawable.ic_facebook
+    }
+
+    private fun button(text: String, filled: Boolean, accent: Int, onClick: () -> Unit) = TextView(context).apply {
         this.text = text
         gravity = Gravity.CENTER
         textSize = 13f
         setTypeface(typeface, Typeface.BOLD)
         setPadding(dp(8), dp(12), dp(8), dp(12))
-        setTextColor(if (filled) Color.BLACK else LIME)
+        setTextColor(if (filled) Color.BLACK else accent)
         background = GradientDrawable().apply {
             cornerRadius = dp(24).toFloat()
-            if (filled) setColor(LIME) else { setColor(Color.TRANSPARENT); setStroke(dp(1), LIME) }
+            if (filled) setColor(accent) else { setColor(Color.TRANSPARENT); setStroke(dp(1), accent) }
         }
         setOnClickListener { onClick() }
     }
 
     private companion object {
         const val DETECTOR_TAG = "SCROLLIVO_VIDEO_DETECTOR"
-        val LIME = 0xFFC5FF4A.toInt()
         val SURFACE = 0xFF111111.toInt()
+
+        /** Paints the given RGB colour with the desired alpha (AARRGGBB). */
+        private fun accentWithAlpha(accent: Int, alpha: Int) = (alpha shl 24) or (accent and 0x00FFFFFF)
     }
 }

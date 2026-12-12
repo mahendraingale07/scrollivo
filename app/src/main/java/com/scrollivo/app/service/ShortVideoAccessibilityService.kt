@@ -15,6 +15,7 @@ import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.graphics.toArgb
 import androidx.core.content.ContextCompat
 import com.scrollivo.app.MainActivity
 import com.scrollivo.app.data.SettingsState
@@ -25,6 +26,7 @@ import com.scrollivo.app.engine.ShortVideoContextGate
 import com.scrollivo.app.engine.ShortVideoCounter
 import com.scrollivo.app.engine.ShortVideoSessionDetector
 import com.scrollivo.app.engine.ViewerScrollPageTracker
+import com.scrollivo.app.ui.theme.usage.UsageThemeProvider
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.drop
 import java.time.LocalDate
@@ -1383,15 +1385,8 @@ class ShortVideoAccessibilityService : AccessibilityService() {
     }
 
     private fun logDetection(platform: Platform, event: String, detail: String) {
-        val feedName = when (platform) {
-            Platform.INSTAGRAM -> "Instagram Reels"
-            Platform.YOUTUBE -> "YouTube Shorts"
-            Platform.TIKTOK -> "TikTok Videos"
-            Platform.SNAPCHAT -> "Snapchat Spotlight"
-            Platform.FACEBOOK -> "Facebook Reels"
-        }
-        Log.d(DETECTOR_TAG, "$feedName | $event | $detail")
-        if (container.settings.state.value.detectionLab) DetectionLab.log("$feedName | $event | $detail")
+        Log.d(DETECTOR_TAG, "${platform.displayName} | $event | $detail")
+        if (container.settings.state.value.detectionLab) DetectionLab.log("${platform.displayName} | $event | $detail")
     }
 
     /** Scans bounded visible IDs/classes only; accessibility text and descriptions are never read. */
@@ -1502,12 +1497,16 @@ class ShortVideoAccessibilityService : AccessibilityService() {
         val s = container.settings.state.value
         val total = counts.values.sum()
         val elapsed = if (visitStartedAt == 0L) 0L else SystemClock.elapsedRealtime() - visitStartedAt
+        // Video usage accent (same value as the Home "Short Videos Today" counter accent).
+        val videoUsage = UsageThemeProvider.videoUsageLevel(total, s.countGoal, s.countGoalEnabled)
         return OverlayController.State(
             total = total,
             perPlatform = counts.toMap(),
             trackedPlatforms = s.trackedPlatforms(),
             sessionMs = elapsed,
-            goalLabel = if (s.countGoalEnabled) "$total / ${s.countGoal}" else null
+            goalLabel = if (s.countGoalEnabled) "$total / ${s.countGoal}" else null,
+            accent = videoUsage.accent.toArgb(),
+            statusMessage = if (videoUsage.isNeutral) "" else videoUsage.statusMessage
         )
     }
 
