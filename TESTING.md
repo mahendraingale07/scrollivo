@@ -1,3 +1,36 @@
+## 2026-12-14 (Daily Goals count goal toggle removed — enabled by default):
+- `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly.
+- **Removed the Short-video limit toggle from onboarding Daily Goals step**: Count goal is now always enabled by default during onboarding, so no toggle is needed.
+- `DailyGoalsStep` signature simplified: removed `countGoalEnabled` parameter and `onCountEnable` callback; count selection cards are always visible (no conditional `if (countGoalEnabled)` wrapper).
+- Summary card always shows both goals (e.g., "100 videos · 2 hours") since count is always enabled.
+- CompletionStep continues to persist all goal settings including `countGoalEnabled = true` when user completes onboarding, ensuring the Goals tab shows the short-video limit enabled by default after onboarding.
+- Strict protection: CountingEngine, DetectionService, TrackingSessionManager, UsageEventSource, session reconstruction, deduplication, ad exclusion, platform/Insta/YouTube/TikTok/Snapchat/Facebook detection, database entities/migrations, tracking calculations, and all engine code untouched — `git diff` limited to ui/OnboardingScreen.kt.
+
+## 2026-12-14 (Daily Goals count goal toggle fix):
+- `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly.
+- Fixed count goal toggle issue: Added `ToggleRow` for "Short-video limit" (Instagram + YouTube + TikTok videos per day) sourced from `settings.countGoalEnabled` in `DailyGoalsStep` during onboarding.
+- When count goal disabled: count selection cards are hidden, summary shows only time goal (e.g., "2 hours").
+- When count goal enabled: count cards visible with 4 options (50/100/200/300 videos), summary shows both goals (e.g., "100 videos · 2 hours").
+- Selecting a count preset now sets `countGoalEnabled = true` automatically via new `onCountEnable` callback that updates both local state and ViewModel.
+- Added `countGoalEnabled` state variable in `OnboardingScreen` seeded from `settings.countGoalEnabled`, passed to `DailyGoalsStep`.
+- Summary card now conditionally shows count video text only when `countGoalEnabled` is true.
+- **Critical fix**: CompletionStep now persists all goal settings (countGoalEnabled, countGoal, timeGoalEnabled, timeLimitMin) when user completes onboarding, ensuring the toggle is enabled by default in Goals tab after onboarding. Previously, only `onboardingDone = true` was saved, losing the count goal settings.
+- Strict protection: CountingEngine, DetectionService, TrackingSessionManager, UsageEventSource, session reconstruction, deduplication, ad exclusion, platform/Insta/YouTube/TikTok/Snapchat/Facebook detection, database entities/migrations, tracking calculations, and all engine code untouched — `git diff` limited to ui/OnboardingScreen.kt.
+
+## 2026-12-12 (Onboarding screen reordering & permission UI redesign):
+- `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly.
+- Onboarding reordering: new 5-screen flow — Welcome → Daily Goals → Usage Access → Short-video Counter → Completion. Removed PrivacyStep and combined PermissionsStep entirely.
+- Daily Goals (step 1): four-option selection grids for video count (50/100/200/300) and app time (30 min/1h/2h/3h); summary text changed to "You can change these anytime in Settings." Defaults remain 100 videos and 2 hours.
+- Usage Access (step 2): dedicated screen with "PERMISSION 1 OF 2" header, status indicator showing "Usage Access (required)", explanation text covering what it enables and privacy notes, single PrimaryButton in fixed footer with dynamic text: "Continue" when usage access granted, "Allow Usage Access" when denied; onClick calls `vm.refresh()` then opens `Settings.ACTION_USAGE_ACCESS_SETTINGS` when denied.
+- Short-video Counter (step 3): dedicated screen with "PERMISSION 2 OF 2" header, status indicator showing "Short-video counter (optional)", explanation text covering what it enables and important notes (estimates, experimental, no screen recording), single PrimaryButton in fixed footer with dynamic text: "Continue" when counter enabled, "Open Accessibility Settings" when denied; onClick calls `vm.refresh()` then opens `Settings.ACTION_ACCESSIBILITY_SETTINGS` when denied.
+- Completion (step 4): header "You're all set!", CheckIllustration, "Thanks for setting up Scrollivo!" text; bottom button "Go to Home" sets `onboardingDone = true`.
+- Navigation buttons: Welcome → "Get started"; Daily Goals → "Continue" only (no Skip);
+- Usage Access (step 2): footer CTA → "Continue" when usage granted, "Allow Usage Access" when denied; opens Settings after `vm.refresh()` when denied
+- Short-video Counter (step 3): footer CTA → "Continue" when counter granted, "Open Accessibility Settings" when denied; opens Settings after `vm.refresh()` when denied
+- Completion (step 4) → "Go to Home"
+- Seeding logic preserved: `seedCountSelection()` / `seedTimeSelection()` read saved settings so reopening onboarding never overwrites a valid saved choice; defaults apply only when no valid selection exists.
+- Strict protection: CountingEngine, DetectionService, TrackingSessionManager, UsageEventSource, session reconstruction, deduplication, ad exclusion, platform/Insta/YouTube/TikTok/Snapchat/Facebook detection, database entities/migrations, tracking calculations, Home/Insights/Overlay/GoalCompletion screens, usage themes/thresholds, and all engine code untouched — `git diff` limited to ui/OnboardingScreen.kt.
+
 ## 2026-12-11 (Home + overlay refinement to approved reference):
 - `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly. No device testing performed this run (not claimed).
 - Home (ui/HomeScreen.kt): Short Videos Today card tightened (header→count spacer 18dp→8dp, count→bar 16dp→10dp, bar→meta 6dp→4dp); remaining-video text removed — meta line now reads `"$totalCount of $countGoal videos"` plus the existing status message, with `countRemaining` deleted (target calculations untouched); Platform counters tiles compacted (padding 12dp→8dp vertical / 4dp→2dp horizontal, icon 32dp→28dp, gaps 6dp→4dp, corner 16dp→14dp, row gap 10dp→8dp, name fixed 10sp single-line no-wrap so "Instagram" no longer truncates); Daily Target card ring 100dp→88dp and now shows "Screen time across tracked apps" with all five platform logos (20dp, original brand-colour vector drawables) under the retained remaining/exceeded time, independent screen-time colour and activity bars unchanged. All five tiles (including zero counts) still shown on Home.
@@ -24,5 +57,3 @@
   - Star icon removed; right column keeps flexible width (`Modifier.weight(1f)`) with "Daily target", target duration, time line, "Screen time across tracked apps", and all five original-colour platform logos; screen-time usage colour stays independent of short-video usage.
 - Short Videos Today: hero meta spacing tightened (header→count 18dp→8dp, count→bar 16dp→10dp, bar→meta 6dp→4dp removed one more `Spacer(10.dp)` → `6.dp`); uncapped percentage text `205%` preserved; `"$totalCount of $countGoal videos"` retained; no remaining-video text; calculations untouched.
 - Platform Counters: tile height reduced (`padding vertical 8dp→5dp`, `gap 4dp→3dp`), name contrast improved (`Sc.TextSecondary` → `Sc.TextPrimary`), logo sizes/original brand colours retained, single-line no-wrap prevents truncation, all five tiles including zero counts remain.
-- Today's Insight: arrow spacing tightened (`16dp→12dp`), column text centred vertically (`Arrangement.Center`), spacing consistent; calculation/navigation untouched.
-- Strict protection: CountingEngine, DetectionService, TrackingSessionManager, UsageEventSource, session reconstruction, deduplication, ad exclusion, platform detection, database entities/migrations, tracking calculations, overlay files, usage themes/thresholds, and the 190dp DailyFocus ring untouched — `git diff` limited to ui/HomeScreen.kt and ui/Components.kt.
