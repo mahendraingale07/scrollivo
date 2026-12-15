@@ -88,8 +88,7 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
             videoUsage = videoUsage,
             counterOn = counterOn,
             hasAccess = hasAccess,
-            ctx = ctx,
-            onOpenProfile = onOpenProfile
+            ctx = ctx
         )
 
         // ---- Platform Activity (hidden until the counter permission is granted)
@@ -152,7 +151,7 @@ private fun GreetingSection(greeting: String) {
  * Hero card: circular progress + short video count + daily target + status.
  *
  * Layout mirrors the reference: ring on the left with count + label,
- * target + percentage + status pill on the right, full-width progress bar below.
+ * target + percentage + status pill on the right. No horizontal progress bar.
  */
 @Composable
 private fun ShortVideosHeroCard(
@@ -162,8 +161,7 @@ private fun ShortVideosHeroCard(
     videoUsage: UsageColorScheme,
     counterOn: Boolean,
     hasAccess: Boolean,
-    ctx: android.content.Context,
-    onOpenProfile: () -> Unit
+    ctx: android.content.Context
 ) {
     ScrollivoCard {
         Column {
@@ -177,18 +175,18 @@ private fun ShortVideosHeroCard(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     ProgressRing(
-                        progress = countProgress,
+                        progress = if (counterOn) countProgress else 0f,
                         size = 120.dp,
-                        stroke = 12.dp,
+                        stroke = 10.2.dp,
                         color = videoUsage.accent
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(
-                                totalCount.toString(),
+                                if (counterOn) totalCount.toString() else "—",
                                 style = MaterialTheme.typography.headlineLarge,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 40.sp,
-                                color = videoUsage.accent
+                                color = if (counterOn) videoUsage.accent else Sc.TextSecondary
                             )
                             Text("Short Videos", style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary)
                             Text("Today", style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary)
@@ -200,10 +198,20 @@ private fun ShortVideosHeroCard(
 
                 // Right: target + percentage + status
                 Column(Modifier.weight(1f)) {
-                    Text("Target: $countGoal videos", style = MaterialTheme.typography.labelMedium, color = Sc.TextSecondary)
-                    Text("${(countProgress * 100).toInt()}%", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text("Target:", style = MaterialTheme.typography.labelMedium, color = Sc.TextSecondary)
+                        Text("$countGoal videos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+                    }
+                    if (counterOn) {
+                        Text("${(countProgress * 100).toInt()}%", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = videoUsage.accent)
+                    } else {
+                        Text("Counter unavailable", style = MaterialTheme.typography.bodyMedium, color = Sc.TextSecondary)
+                    }
                     Spacer(Modifier.height(10.dp))
-                    if (!videoUsage.isNeutral && videoUsage.statusMessage.isNotEmpty()) {
+                    if (counterOn && !videoUsage.isNeutral && videoUsage.statusMessage.isNotEmpty()) {
                         Box(
                             Modifier.clip(RoundedCornerShape(10.dp)).background(videoUsage.accent.copy(alpha = 0.14f))
                                 .padding(horizontal = 10.dp, vertical = 4.dp)
@@ -222,7 +230,7 @@ private fun ShortVideosHeroCard(
 
             if (!counterOn) {
                 Spacer(Modifier.height(14.dp))
-                PrimaryButton("Set up counter") { onOpenProfile() }
+                SecondaryButton("Set up counter") { openSettings(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS) }
             }
             if (!hasAccess) {
                 Spacer(Modifier.height(8.dp))
@@ -254,7 +262,7 @@ private fun PlatformActivitySection(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionTitle("Platform Activity")
                 }
-                Text("Total: $totalCount videos", style = MaterialTheme.typography.bodyMedium, color = Sc.TextSecondary)
+                Text("Total: $totalCount videos", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = Sc.TextSecondary)
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, Modifier.size(20.dp), tint = Sc.TextSecondary)
             }
 
@@ -341,7 +349,7 @@ private fun DailyTargetCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Left: target details - enlarged ~20%
-            Column(Modifier.weight(1f)) {
+            Column {
                 Text("Daily Target", style = MaterialTheme.typography.titleSmall, color = Sc.TextSecondary)
                 Text(formatLimit(targetMin), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
                 Spacer(Modifier.height(8.dp))
@@ -357,12 +365,14 @@ private fun DailyTargetCard(
 
             VerticalDivider(Modifier.fillMaxHeight(), color = Sc.Outline)
 
+            Spacer(Modifier.weight(1f))
+
             // Right: circular progress ring - enlarged to 120dp to match hero ring
             Box(Modifier.size(120.dp), contentAlignment = Alignment.Center) {
                 ProgressRing(
                     progress = timeProgress,
                     size = 120.dp,
-                    stroke = 10.dp,
+                    stroke = 9.dp,
                     color = screenTimeUsage.accent
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {

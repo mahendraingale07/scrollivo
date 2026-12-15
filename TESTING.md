@@ -42,3 +42,22 @@
   - All 146 unit tests pass including `UsageThemeTest > usageAccentColorsMatchSpecHexes`
 - All existing unit tests pass (146 passed, 0 skipped, 0 failed)
 - Build succeeds with no errors
+
+## 2026-12-15 (Homepage final UI refinement — Phase 2):
+- `:app:assembleDebug` — succeeded; `:app:testDebugUnitTest` — succeeded this run: 146 passed, 0 skipped, 0 failed (all test classes executed, incl. `CounterAndAnalyticsTest`, `DayAndSummaryTest`, `UsageThemeTest`).
+- Phase 2 homepage refinements implemented in `HomeScreen.kt` only (no color changes — Earthy & Quiet palette kept as instructed; no engines/services/DB/navigation/other screens touched):
+  - **Hero ring stroke**: reduced 12dp → 10.2dp (≈15% reduction); ring size and column 120dp square unchanged; play icon remains absent; horizontal progress bar remains absent.
+  - **Hero count/percentage/status colours**: count, ring arc, and status pill use the dynamic usage-status accent (`videoUsage.accent`) instead of fixed text colours; percentage text now uses `videoUsage.accent` (was `Sc.TextPrimary`).
+  - **Target text in hero**: split into a secondary "Target:" label (labelMedium, TextSecondary) and a larger bold "$countGoal videos" (titleMedium, SemiBold) so the number is prominent; percentage (uncapped, real data) shown alongside; status pill still gated on non-neutral usage.
+  - **State A (counter permission unavailable)**: hero ring shows "—" instead of a confirmed "0"; count text uses secondary grey; percentage is replaced with "Counter unavailable"; status pill hidden. Platform Activity section remains hidden (counter permission off). "Set up counter" button remains (onOpenProfile → profile permissions). Platform cards remain hidden with no counts.
+  - **Platform Activity total**: "Total: N videos" now uses `titleMedium` SemiBold (same size/weight as the "Platform Activity" section title); chevron unchanged.
+  - **Daily Target**: left column no longer uses `weight(1f)`; a `Spacer(Modifier.weight(1f))` added before the ring column, so the vertical divider follows the text and the ring sits beside it with no large middle gap. Ring stroke stays 10dp; ring diameter unchanged (120dp).
+  - **Today's Insight card**: unchanged (compact icon container, "Today's Insight", real insight text, chevron).
+  - Reference screenshot colors (old reds/greens) deliberately NOT adopted per user instruction: current Earthy & Quiet palette retained.
+
+## 2026-12-15 (Homepage incremental Phase 2b refinement):
+- `:app:assembleDebug` — succeeded; `:app:testDebugUnitTest` — succeeded this run: all 127 test classes passed (incl. `UsageThemeTest` 6/6, `CounterAndAnalyticsTest` 7/7, `ShortVideoTrackingRegressionTest` 24/24).
+- Incremental Phase 2b fixes applied to `HomeScreen.kt`:
+  - **"Set up counter" button**: now opens system Accessibility settings directly via `openSettings(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS)` instead of routing through Profile tab → `onOpenProfile()`. Uses the same `openSettings` helper already present in `ProfileScreen.kt`/`PermissionsCard` which gracefully falls back to `ACTION_SETTINGS` if `ACTION_ACCESSIBILITY_SETTINGS` is unavailable.
+  - **Daily Target ring stroke**: reduced from 10dp to 9dp (−10%) to make screen-time timing slightly less prominent inside the circle; ring diameter unchanged at 120dp; all other Daily Target layout unchanged.
+- All counts always labelled "Estimated" per CLAUDE.md — badge removed in Phase 1 per user request; current state preserved (no badge on Home).
