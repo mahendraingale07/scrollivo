@@ -28,10 +28,10 @@ object Sc {
 
     // Usage accent states (see ui/theme/usage/UsageTheme.kt for the resolver)
     val AccentNormal = Lime                    // #8FBF45  0–79%
-    val AccentApproaching = Color(0xFFE6B83F)  // 80–99%
-    val AccentTargetReached = Color(0xFFF59B36) // 100–124%
-    val AccentOveruse = Color(0xFFFF777D)      // 125–199%
-    val AccentHeavyOveruse = Color(0xFFFF4658) // 200%+
+    val AccentApproaching = Color(0xFFC5B078)  // 80–99%
+    val AccentTargetReached = Color(0xFFC58F68) // 100–124%
+    val AccentOveruse = Color(0xFFBC7D7D)      // 125–199%
+    val AccentHeavyOveruse = Color(0xFFA95F68) // 200%+
 }
 
 private val Scheme = darkColorScheme(
