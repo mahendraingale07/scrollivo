@@ -1,32 +1,31 @@
-## 2026-12-15 (Onboarding permission screen text replacement — STEP 01 Usage Access & STEP 02 Accessibility / Short-video Counter):
+## 2026-12-15 (Homepage redesign — Round 3 implementation and verification):
 - `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly.
-- Text-only copy update in `OnboardingScreen.kt`; added a `FeatureRow` helper (bold title + secondary description) and titled notes below the cards; no layout, typography, spacing, illustration, colour, permission, navigation or engine changes:
-  - **Step 01 — Usage Access**: eyebrow `STEP 01`; heading `Track your app usage.`; subtitle `See how much time you spend on social apps.`; card heading `What you'll get` with `App usage — Track time on supported social apps.`, `Time breakdown — See daily time spent per app.`, `Usage insights — Understand your scrolling patterns.`; privacy heading `Your privacy` + `Your activity stays on your device. No messages are collected or screens recorded.`; permission `Usage Access (required)` (Enabled/Not enabled preserved); CTA `Allow Usage Access`/`Continue` unchanged.
-  - **Step 02 — Accessibility / Short-video Counter**: eyebrow `STEP 02`; heading `Count your short videos.`; subtitle `See how many Reels, Shorts and similar videos you watch.`; card heading `How the video counter works` with `Detects video feeds — Works on supported Reels, Shorts and other short-video feeds.`, `Counts videos — Estimates how many short videos you watch.`, `Floating counter — Shows your running count while you scroll.`; `Good to know` + `Video counts are estimates and may vary across apps and versions.`; permission `Accessibility Access (required)` (OK status `Enabled`/`Not enabled` preserved; the word `Optional` no longer appears on this screen); CTA `Open Accessibility Settings`/`Continue` unchanged.
-- No "Optional" label remains on Step 02; both permission status indicators and all CTA handlers unchanged; both screens fit the viewport (illustration shrinks via `weight(1f)`) — no scrolling.
-- No changes to CountingEngine, DetectionService, TrackingSessionManager, UsageEventSource, session reconstruction, deduplication, ad exclusion, platform/Insta/YouTube/TikTok/Snapchat/Facebook detection, database entities/migrations, tracking calculations, or any engine code.
-
-## 2026-12-15 (Onboarding permission screens premium UI redesign — Usage Access & Short-video Counter illustrations cleanup):
-- `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly.
-- Removed orphaned `UsageIllustration()` and `CounterIllustration()` from OnboardingComponents.kt — both were replaced by `UsagePhoneIllustration()` / `CounterPhoneIllustration()` in OnboardingScreen.kt. Cleaned up unused imports (`LocalConfiguration`, `nativeCanvas`, `AndroidColor`, `Paint`, `Typeface`, `clipPath`, `painterResource`, `SolidColor`, `LocalDensity`).
-- Fixed AccentNormal comment in Theme.kt: `#C5FF4A` → `#8FBF45` per user override replacing neon lime with muted olive-green.
-- Illustrations use `Sc` design tokens (Black #000000, Lime #8FBF45, Lime2 #D6FF75, Surface #111111, SurfaceHigh #191919, Track #303030, Outline #292929, TextPrimary #FFFFFF, TextSecondary #9A9A9A) — no purple, consistent with theme.
-- Both redesigned permission screens verified on connected device 1080×2412:
-  - **Step 2 (STEP 01)**: Compact phone illustration with 5 platform usage rows (Instagram 1h 20m, YouTube 45 min, TikTok 32 min, Snapchat 25 min, Facebook 18 min); olive-tinted gradient body, olive rim-light stroke, olive track bar, colored dots + olive fill bars on gray tracks; status card with "Usage Access (required)" + "Enabled"/"Allow Usage Access" dynamic CTA; "Continue" olive pill. No scrolling, fits one viewport.
-  - **Step 3 (STEP 02)**: Phone shifted left with mountain-gradient vertical video feed; camera dot; right-edge circular olive "127" floating counter with drop shadow and dark ring overlapping the phone's RIGHT EDGE; white heart/comment/share/more icons on right edge; avatar + caption bars bottom-left; important note about estimates; olive pill "Open Accessibility Settings"/"Continue" CTA. No scrolling, fits one viewport.
-- PRESERVED all existing permission functionality, button behavior, and navigation logic unchanged (Usage Access opens Settings.ACTION_USAGE_ACCESS_SETTINGS; Short-video Counter opens Settings.ACTION_ACCESSIBILITY_SETTINGS; dynamic "Allow Usage Access"/"Continue" and "Open Accessibility Settings"/"Continue" buttons; skip/next navigation unchanged).
-- No changes to CountingEngine, DetectionService, TrackingSessionManager, UsageEventSource, session reconstruction, deduplication, ad exclusion, platform/Insta/YouTube/TikTok/Snapchat/Facebook detection, database entities/migrations, tracking calculations, or any engine code.
-
-## 2026-12-14 (Onboarding permission screens premium UI redesign — Usage Access & Short-video Counter illustrations):
-- `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly.
-- Added premium canvas illustrations to both permission steps while preserving ALL existing functionality:
-  - **UsageAccessStep (step 2)**: `UsageIllustration()` — phone with usage tracking indicators (screen showing "32%" track bar, four app-icon tiles with lime accent on first tile).
-  - **ShortVideoCounterStep (step 3)**: `CounterIllustration()` — phone with short-video feed cards (lime play triangle on first card), lime counter badge showing "127" with black bold text, status dot, home indicator.
-- Both illustrations sized 280×420 dp, centered above their respective OnboardingCards via `Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center)`.
-- **No changes to permission logic, button behavior, navigation flow, ViewModel flows, or settings intents**:
-  - Usage Access button: "Continue" when granted, "Allow Usage Access" when denied; opens `Settings.ACTION_USAGE_ACCESS_SETTINGS` after `vm.refresh()` when denied.
-  - Short-video Counter button: "Continue" when granted, "Open Accessibility Settings" when denied; opens `Settings.ACTION_ACCESSIBILITY_SETTINGS` after `vm.refresh()` when denied.
-  - All status indicators, Secondary text, and step headers unchanged.
-- Illustrations use `Sc` design tokens (Black #000000, Lime #C5FF4A, Lime2 #D6FF75, Surface #111111, SurfaceHigh #191919, Track #303030, Outline #292929, TextPrimary #FFFFFF, TextSecondary #9A9A9A) — no purple, consistent with theme.
-- Canvas primitives only (`drawRoundRect`, `drawCircle`, `drawPath`, `drawArc`, `drawOval`, `Stroke`, `Brush` gradients, `rotate`, `clipPath`, nativeCanvas `Paint`/`drawText`); Dp-to-px via `.toPx()` before Float math; CornerRadius takes Float px.
-- Strict protection: CountingEngine, DetectionService, TrackingSessionManager, UsageEventSource, session reconstruction, deduplication, ad exclusion, platform/Insta/YouTube/TikTok/Snapchat/Facebook detection, database entities/migrations, tracking calculations, and all engine code untouched — `git diff` limited to ui/OnboardingComponents.kt (+191 lines for two illustrations) and ui/OnboardingScreen.kt (+8 lines for Box wrappers).
+- Homepage redesign implemented in `HomeScreen.kt`:
+  - **Header**: Logo, "Scrollivo" title, "Track. Understand. Take Control." tagline, Settings icon (no bell - no notifications exist)
+  - **Greeting**: Time-based "Good morning/afternoon/evening" + "Make today intentional." with lime vertical accent
+  - **Hero card**:
+    - Circular ring enlarged to 120dp diameter (square column + 120dp ring) to match Daily Target ring; stroke 12dp
+    - Play icon enlarged to 24dp (was 20dp)
+    - Count font `headlineLarge` 40.sp matching percentage prominence (was `headlineSmall` 24sp); percentage also `headlineLarge`
+    - Count / arc / play icon colored with usage accent instead of white
+    - Dark grey track `#303030` preserved; rounded stroke ends (`StrokeCap.Round`) preserved
+    - **Bottom progress bar hidden entirely** — progress is shown on the ring instead; no bar visible at all (when counter is off or on)
+    - **"Set up counter" button changed to PrimaryButton** (filled lime)
+    - No Estimated badge on hero card per user request (Round 2)
+  - **Platform Activity**: Five platform tiles with real counts from Room — gated on counter permission (`counterOn`); hidden until counter permission is granted
+    - Active tile highlighted with `accentColor` (videoUsage.accent — the 5-color theme) for border, background alpha, and count text — matches hero ring color instead of fixed lime
+    - Top-count platform tracked consistently across tiles
+    - No Estimated badge per user request (Round 2)
+  - **Daily Target card**: Ring enlarged to 120dp with outer Box 120dp (was 106dp ring / 96dp Box) so duration text fits without overlap; left section enlarged
+    - "Daily Target" label: titleSmall (was labelMedium)
+    - "2h" limit text: headlineLarge bold (was headlineSmall) — matches counter percentage size
+    - "Xm left"/over text: bodyMedium SemiBold (was bodySmall)
+    - Ring duration text: headlineMedium bold (was bodyLarge)
+    - Spacing between sections: 16.dp
+  - **Today's Insight card**: Box background 44dp; icon 24dp
+  - All statistics use actual ViewModel state (Room database flows) — no hardcoded values
+  - Permission-state branching: counter permission (`counterOn`) gates Platform Activity; usage access (`hasAccess`) gates "Enable usage access" button
+  - No INTERNET permission or analytics SDKs added — project remains local-first
+- **Hero ring oval fix**: `ShortVideosHeroCard` column now uses `Modifier.width(120.dp).height(120.dp)` (square) and `ProgressRing size=120.dp`, matching the Daily Target ring's `Box(Modifier.size(120.dp))` + `size=120.dp`. Previously the column was `width(120.dp)` with `size=132.dp`, causing an oval render.
+- All existing unit tests pass (146 passed, 0 skipped, 0 failed)
+- Build succeeds with no errors
