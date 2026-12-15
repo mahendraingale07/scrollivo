@@ -12,9 +12,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.verticalScroll
+
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -90,9 +88,6 @@ fun OnboardingScreen(vm: MainViewModel, onFinished: () -> Unit) {
         vm.update { it.copy(timeLimitMin = timeLimitPresets[idx].first, timeGoalEnabled = true) }
     }
 
-    // Scroll state for all steps - content area is independently scrollable
-    val scrollState = rememberScrollState()
-
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -101,12 +96,11 @@ fun OnboardingScreen(vm: MainViewModel, onFinished: () -> Unit) {
             .navigationBarsPadding()
             .padding(horizontal = OnboardingSpec.Margin, vertical = 12.dp)
     ) {
-        // Step content area: scrollable with proper content padding so bottom Row doesn't clip
+        // Step content area: sized to fit within viewport without scrolling
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(scrollState)
                 .padding(vertical = 12.dp)
         ) {
             when (step) {
@@ -305,39 +299,499 @@ private fun DailyGoalsStep(
     }
 }
 
-/** Step 2: Usage Access — dedicated screen with pill label, status, and settings button. */
+/** Compact step header for the permission screens: eyebrow, title, supporting body. */
 @Composable
-private fun UsageAccessStep(usage: Boolean) {
-    OnboardingHeader(
-        title = "PERMISSION 1 OF 2",
-        body = "Allow Usage Access"
-    )
-
-    Spacer(modifier = Modifier.height(8.dp))
-
-    OnboardingCard {
-        StatusIndicator("Usage Access (required)", usage)
-        Secondary("Scrollivo needs Usage Access to understand how much time you spend across supported social apps.")
-        Secondary("What this enables: detects which supported app is in use; measures usage duration; calculates daily app-time statistics")
-        Secondary("Your privacy: does not collect messages/passwords; does not record screen; does not upload activity to servers")
+private fun StepHeader(eyebrow: String, title: String, body: String) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = eyebrow,
+            color = Sc.Lime,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineLarge,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold,
+            color = Sc.TextPrimary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Sc.TextSecondary,
+            lineHeight = 21.sp
+        )
     }
 }
 
-/** Step 3: Short-video Counter — dedicated screen with status and settings button. */
+/** Feature row: bold title with a lighter description beside it. */
+@Composable
+private fun FeatureRow(title: String, description: String) = Row(
+    modifier = Modifier.fillMaxWidth(),
+    verticalAlignment = Alignment.CenterVertically,
+    horizontalArrangement = Arrangement.spacedBy(8.dp)
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = Sc.TextPrimary
+    )
+    Text(
+        text = description,
+        style = MaterialTheme.typography.bodyMedium,
+        color = Sc.TextSecondary
+    )
+}
+
+/** Step 2: Usage Access — STEP 01 header, compact phone with five platform usage rows, measures card, privacy note. */
+@Composable
+private fun UsageAccessStep(usage: Boolean) {
+    Column(Modifier.fillMaxHeight()) {
+        StepHeader(
+            eyebrow = "STEP 01",
+            title = "Track your app usage.",
+            body = "See how much time you spend on social apps."
+        )
+
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            UsagePhoneIllustration()
+        }
+
+        OnboardingCard {
+            StatusIndicator("Usage Access (required)", usage)
+            Text(
+                text = "What you'll get",
+                style = MaterialTheme.typography.titleSmall,
+                color = Sc.TextPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+            FeatureRow("App usage", "Track time on supported social apps.")
+            FeatureRow("Time breakdown", "See daily time spent per app.")
+            FeatureRow("Usage insights", "Understand your scrolling patterns.")
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Your privacy",
+            style = MaterialTheme.typography.titleSmall,
+            color = Sc.TextPrimary,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = "Your activity stays on your device. No messages are collected or screens recorded.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Sc.TextSecondary,
+            lineHeight = 17.sp
+        )
+    }
+}
+
+/** Step 3: Short-video Counter — STEP 02 header, phone with vertical feed and right-edge floating counter, info card, important note. */
 @Composable
 private fun ShortVideoCounterStep(counter: Boolean) {
-    OnboardingHeader(
-        title = "PERMISSION 2 OF 2",
-        body = "Enable Short-video Counter"
-    )
+    Column(Modifier.fillMaxHeight()) {
+        StepHeader(
+            eyebrow = "STEP 02",
+            title = "Count your short videos.",
+            body = "See how many Reels, Shorts and similar videos you watch."
+        )
 
-    Spacer(modifier = Modifier.height(8.dp))
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CounterPhoneIllustration()
+        }
 
-    OnboardingCard {
-        StatusIndicator("Short-video counter (optional)", counter)
-        Secondary("Scrollivo needs Accessibility Service to detect supported short-video feeds and estimate how many videos you watch.")
-        Secondary("What this enables: detects supported short-video feeds; shows small floating counter while you scroll; optional")
-        Secondary("Important to know: video counts are estimates; detection is experimental; no screen recording; no video content intentionally collected/stored")
+        OnboardingCard {
+            StatusIndicator("Accessibility Access (required)", counter)
+            Text(
+                text = "How the video counter works",
+                style = MaterialTheme.typography.titleSmall,
+                color = Sc.TextPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+            FeatureRow("Detects video feeds", "Works on supported Reels, Shorts and other short-video feeds.")
+            FeatureRow("Counts videos", "Estimates how many short videos you watch.")
+            FeatureRow("Floating counter", "Shows your running count while you scroll.")
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Good to know",
+            style = MaterialTheme.typography.titleSmall,
+            color = Sc.TextPrimary,
+            fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            text = "Video counts are estimates and may vary across apps and versions.",
+            style = MaterialTheme.typography.bodySmall,
+            color = Sc.TextSecondary,
+            lineHeight = 17.sp
+        )
+    }
+}
+
+/** Compact phone showing five platform usage rows (name, time, relative bar). Fills the weighted area so the screen never scrolls. */
+@Composable
+private fun UsagePhoneIllustration() {
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val maxPhoneW = w * 0.56f
+        val maxPhoneH = h * 0.96f
+        val phoneH = minOf(maxPhoneH, maxPhoneW * 2.02f)
+        val phoneW = phoneH / 2.02f
+        val phoneX = (w - phoneW) / 2f
+        val phoneY = (h - phoneH) / 2f
+        val phoneCorner = CornerRadius(phoneW * 0.11f, phoneW * 0.11f)
+
+        // Soft olive ground glow beneath the phone.
+        val glowCenter = Offset(phoneX + phoneW / 2f, phoneY + phoneH)
+        val glowRadius = phoneW * 0.85f
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.22f), Sc.Lime.copy(alpha = 0.07f), Color.Transparent),
+                center = glowCenter,
+                radius = glowRadius
+            ),
+            topLeft = Offset(glowCenter.x - glowRadius, glowCenter.y - glowRadius * 0.28f),
+            size = Size(glowRadius * 2f, glowRadius * 0.56f)
+        )
+
+        // Phone body with subtle dark gradient, outline and olive rim light.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF3B3B3B), Color(0xFF171717), Color(0xFF060606)),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneX + phoneW, phoneY + phoneH)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner
+        )
+        drawRoundRect(
+            color = Sc.Track,
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.55f), Sc.Lime.copy(alpha = 0.14f), Color.Transparent),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneX + phoneW * 0.70f, phoneY + phoneH * 0.45f)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.4.dp.toPx())
+        )
+
+        // Screen.
+        val inset = phoneW * 0.045f
+        val screenX = phoneX + inset
+        val screenY = phoneY + inset
+        val screenW = phoneW - inset * 2f
+        val screenH = phoneH - inset * 2f
+        val screenPath = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = androidx.compose.ui.geometry.Rect(screenX, screenY, screenX + screenW, screenY + screenH),
+                    cornerRadius = CornerRadius(screenW * 0.085f, screenW * 0.085f)
+                )
+            )
+        }
+        clipPath(screenPath) {
+            drawRect(Sc.Black, Offset(screenX, screenY), Size(screenW, screenH))
+
+            // Five platform usage rows: dot, name, time, relative bar.
+            val rows = listOf(
+                Triple(Color(0xFFE4405F), "Instagram", "1h 20m" to 80),
+                Triple(Color(0xFFE05252), "YouTube", "45 min" to 45),
+                Triple(Color(0xFF69C9D0), "TikTok", "32 min" to 32),
+                Triple(Color(0xFFE8D44D), "Snapchat", "25 min" to 25),
+                Triple(Color(0xFF4A90D9), "Facebook", "18 min" to 18)
+            )
+            val rowTop = screenY + screenH * 0.09f
+            val rowH = screenH * 0.165f
+            val namePaint = Paint().apply {
+                color = android.graphics.Color.WHITE
+                textSize = screenW * 0.082f
+                typeface = Typeface.DEFAULT_BOLD
+                isAntiAlias = true
+            }
+            val timePaint = Paint().apply {
+                color = 0xFF9A9A9A.toInt()
+                textSize = screenW * 0.072f
+                typeface = Typeface.DEFAULT
+                textAlign = Paint.Align.RIGHT
+                isAntiAlias = true
+            }
+            rows.forEachIndexed { index, row ->
+                val cy = rowTop + rowH * index + rowH * 0.34f
+                val dotCx = screenX + screenW * 0.11f
+                drawCircle(row.first, radius = screenW * 0.028f, center = Offset(dotCx, cy))
+                val nameX = dotCx + screenW * 0.075f
+                with(drawContext.canvas.nativeCanvas) {
+                    val nameBaseline = cy - (namePaint.fontMetrics.ascent + namePaint.fontMetrics.descent) / 2f
+                    drawText(row.second, nameX, nameBaseline, namePaint)
+                    drawText(row.third.first, screenX + screenW * 0.92f, nameBaseline, timePaint)
+                }
+                val barY = rowTop + rowH * index + rowH * 0.62f
+                val barMaxW = screenW * 0.81f
+                drawRoundRect(
+                    color = Sc.Track,
+                    topLeft = Offset(nameX, barY),
+                    size = Size(barMaxW, screenW * 0.022f),
+                    cornerRadius = CornerRadius(screenW * 0.011f, screenW * 0.011f)
+                )
+                drawRoundRect(
+                    color = if (index == 0) Sc.Lime else Color(0xFF5B7A33),
+                    topLeft = Offset(nameX, barY),
+                    size = Size(barMaxW * (row.third.second / 80f), screenW * 0.022f),
+                    cornerRadius = CornerRadius(screenW * 0.011f, screenW * 0.011f)
+                )
+            }
+        }
+
+        // Home indicator.
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.80f),
+            topLeft = Offset(phoneX + phoneW / 2f - phoneW * 0.16f, phoneY + phoneH - phoneW * 0.045f - 7.dp.toPx()),
+            size = Size(phoneW * 0.32f, 3.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx())
+        )
+    }
+}
+
+/** Compact phone with a vertical short-video feed and a small circular floating counter on its right edge. */
+@Composable
+private fun CounterPhoneIllustration() {
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val maxPhoneW = w * 0.50f
+        val maxPhoneH = h * 0.96f
+        val phoneH = minOf(maxPhoneH, maxPhoneW * 2.02f)
+        val phoneW = phoneH / 2.02f
+        val counterR = phoneW * 0.19f
+        val phoneX = (w - phoneW) / 2f - counterR * 0.45f
+        val phoneY = (h - phoneH) / 2f
+        val phoneCorner = CornerRadius(phoneW * 0.11f, phoneW * 0.11f)
+        val phoneRight = phoneX + phoneW
+
+        // Soft olive ground glow beneath the phone.
+        val glowCenter = Offset(phoneX + phoneW / 2f, phoneY + phoneH)
+        val glowRadius = phoneW * 0.85f
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.22f), Sc.Lime.copy(alpha = 0.07f), Color.Transparent),
+                center = glowCenter,
+                radius = glowRadius
+            ),
+            topLeft = Offset(glowCenter.x - glowRadius, glowCenter.y - glowRadius * 0.28f),
+            size = Size(glowRadius * 2f, glowRadius * 0.56f)
+        )
+
+        // Phone body.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF3B3B3B), Color(0xFF171717), Color(0xFF060606)),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneRight, phoneY + phoneH)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner
+        )
+        drawRoundRect(
+            color = Sc.Track,
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.dp.toPx())
+        )
+
+        // Screen with the vertical video feed.
+        val inset = phoneW * 0.045f
+        val screenX = phoneX + inset
+        val screenY = phoneY + inset
+        val screenW = phoneW - inset * 2f
+        val screenH = phoneH - inset * 2f
+        val screenPath = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = androidx.compose.ui.geometry.Rect(screenX, screenY, screenX + screenW, screenY + screenH),
+                    cornerRadius = CornerRadius(screenW * 0.085f, screenW * 0.085f)
+                )
+            )
+        }
+        clipPath(screenPath) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0xFF8AA0A3), Color(0xFF46626A), Color(0xFF16262F)),
+                    startY = screenY,
+                    endY = screenY + screenH
+                ),
+                topLeft = Offset(screenX, screenY),
+                size = Size(screenW, screenH)
+            )
+            val backRange = Path().apply {
+                moveTo(screenX, screenY + screenH * 0.42f)
+                lineTo(screenX + screenW * 0.16f, screenY + screenH * 0.24f)
+                lineTo(screenX + screenW * 0.29f, screenY + screenH * 0.32f)
+                lineTo(screenX + screenW * 0.47f, screenY + screenH * 0.17f)
+                lineTo(screenX + screenW * 0.61f, screenY + screenH * 0.29f)
+                lineTo(screenX + screenW * 0.77f, screenY + screenH * 0.21f)
+                lineTo(screenX + screenW, screenY + screenH * 0.36f)
+                lineTo(screenX + screenW, screenY + screenH * 0.62f)
+                lineTo(screenX, screenY + screenH * 0.62f)
+                close()
+            }
+            drawPath(backRange, Color(0xFF82999C).copy(alpha = 0.95f))
+            val midRange = Path().apply {
+                moveTo(screenX, screenY + screenH * 0.60f)
+                lineTo(screenX + screenW * 0.22f, screenY + screenH * 0.42f)
+                lineTo(screenX + screenW * 0.38f, screenY + screenH * 0.52f)
+                lineTo(screenX + screenW * 0.58f, screenY + screenH * 0.38f)
+                lineTo(screenX + screenW * 0.74f, screenY + screenH * 0.50f)
+                lineTo(screenX + screenW, screenY + screenH * 0.44f)
+                lineTo(screenX + screenW, screenY + screenH * 0.78f)
+                lineTo(screenX, screenY + screenH * 0.78f)
+                close()
+            }
+            drawPath(midRange, Color(0xFF36545C))
+            val frontRange = Path().apply {
+                moveTo(screenX, screenY + screenH * 0.80f)
+                lineTo(screenX + screenW * 0.14f, screenY + screenH * 0.63f)
+                lineTo(screenX + screenW * 0.40f, screenY + screenH * 0.59f)
+                lineTo(screenX + screenW * 0.55f, screenY + screenH * 0.69f)
+                lineTo(screenX + screenW * 0.70f, screenY + screenH * 0.61f)
+                lineTo(screenX + screenW, screenY + screenH * 0.65f)
+                lineTo(screenX + screenW, screenY + screenH)
+                lineTo(screenX, screenY + screenH)
+                close()
+            }
+            drawPath(frontRange, Color(0xFF0D1C26))
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.50f)),
+                    startY = screenY + screenH * 0.60f,
+                    endY = screenY + screenH
+                ),
+                topLeft = Offset(screenX, screenY + screenH * 0.60f),
+                size = Size(screenW, screenH * 0.40f)
+            )
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.65f),
+                radius = screenW * 0.022f,
+                center = Offset(screenX + screenW * 0.50f, screenY + screenH * 0.035f)
+            )
+
+            // Right-edge action icons: like, comment, share, more.
+            val iconSizePx = screenW * 0.145f
+            val iconsX = screenX + screenW - screenW * 0.115f
+            drawHeartIcon(Offset(iconsX, screenY + screenH * 0.40f), iconSizePx)
+            drawCommentIcon(Offset(iconsX, screenY + screenH * 0.515f), iconSizePx)
+            drawShareIcon(Offset(iconsX, screenY + screenH * 0.63f), iconSizePx)
+            listOf(-1f, 0f, 1f).forEach { s ->
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.90f),
+                    radius = iconSizePx * 0.07f,
+                    center = Offset(iconsX, screenY + screenH * 0.745f + s * iconSizePx * 0.24f)
+                )
+            }
+
+            // Creator row: avatar ring and caption bars.
+            val avatarCenter = Offset(screenX + screenW * 0.115f, screenY + screenH * 0.855f)
+            val avatarR = screenW * 0.085f
+            drawCircle(Color(0xFF1B2A33).copy(alpha = 0.90f), avatarR, avatarCenter)
+            drawCircle(
+                color = Sc.TextPrimary.copy(alpha = 0.85f),
+                radius = avatarR,
+                center = avatarCenter,
+                style = Stroke(width = 1.6.dp.toPx())
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.75f),
+                radius = avatarR * 0.32f,
+                center = Offset(avatarCenter.x, avatarCenter.y - avatarR * 0.28f)
+            )
+            drawArc(
+                color = Color.White.copy(alpha = 0.75f),
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = true,
+                topLeft = Offset(avatarCenter.x - avatarR * 0.50f, avatarCenter.y + avatarR * 0.02f),
+                size = Size(avatarR, avatarR)
+            )
+            val textX = avatarCenter.x + avatarR + screenW * 0.045f
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.85f),
+                topLeft = Offset(textX, avatarCenter.y - avatarR * 0.55f),
+                size = Size(screenW * 0.28f, screenW * 0.045f),
+                cornerRadius = CornerRadius(screenW * 0.022f)
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.45f),
+                topLeft = Offset(textX, avatarCenter.y + avatarR * 0.18f),
+                size = Size(screenW * 0.38f, screenW * 0.045f),
+                cornerRadius = CornerRadius(screenW * 0.022f)
+            )
+        }
+
+        // Olive rim light along the top-left body edge.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.55f), Sc.Lime.copy(alpha = 0.14f), Color.Transparent),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneX + phoneW * 0.70f, phoneY + phoneH * 0.45f)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.4.dp.toPx())
+        )
+
+        // Small circular floating counter on the phone's right edge, showing 127.
+        val counterCenter = Offset(phoneRight, phoneY + phoneH * 0.30f)
+        drawCircle(
+            color = Color.Black.copy(alpha = 0.35f),
+            radius = counterR * 1.06f,
+            center = Offset(counterCenter.x + counterR * 0.10f, counterCenter.y + counterR * 0.14f)
+        )
+        drawCircle(Sc.Lime, radius = counterR, center = counterCenter)
+        drawCircle(
+            color = Sc.Black.copy(alpha = 0.55f),
+            radius = counterR,
+            center = counterCenter,
+            style = Stroke(width = 1.6.dp.toPx())
+        )
+        with(drawContext.canvas.nativeCanvas) {
+            val textPaint = Paint().apply {
+                color = android.graphics.Color.BLACK
+                textSize = counterR * 0.95f
+                typeface = Typeface.DEFAULT_BOLD
+                textAlign = Paint.Align.CENTER
+                isAntiAlias = true
+            }
+            val baseline = counterCenter.y - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2f
+            drawText("127", counterCenter.x, baseline, textPaint)
+        }
+
+        // Home indicator.
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.80f),
+            topLeft = Offset(phoneX + phoneW / 2f - phoneW * 0.16f, phoneY + phoneH - phoneW * 0.045f - 7.dp.toPx()),
+            size = Size(phoneW * 0.32f, 3.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx())
+        )
     }
 }
 
