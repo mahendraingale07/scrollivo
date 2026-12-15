@@ -12,7 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -328,26 +329,6 @@ private fun StepHeader(eyebrow: String, title: String, body: String) {
     }
 }
 
-/** Feature row: bold title with a lighter description beside it. */
-@Composable
-private fun FeatureRow(title: String, description: String) = Row(
-    modifier = Modifier.fillMaxWidth(),
-    verticalAlignment = Alignment.CenterVertically,
-    horizontalArrangement = Arrangement.spacedBy(8.dp)
-) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
-        color = Sc.TextPrimary
-    )
-    Text(
-        text = description,
-        style = MaterialTheme.typography.bodyMedium,
-        color = Sc.TextSecondary
-    )
-}
-
 /** Step 2: Usage Access — STEP 01 header, compact phone with five platform usage rows, measures card, privacy note. */
 @Composable
 private fun UsageAccessStep(usage: Boolean) {
@@ -362,32 +343,27 @@ private fun UsageAccessStep(usage: Boolean) {
             UsagePhoneIllustration()
         }
 
-        OnboardingCard {
-            StatusIndicator("Usage Access (required)", usage)
-            Text(
-                text = "What you'll get",
-                style = MaterialTheme.typography.titleSmall,
-                color = Sc.TextPrimary,
-                fontWeight = FontWeight.SemiBold
+        PermissionInfoCard(
+            permissionName = "Usage Access",
+            isEnabled = usage,
+            featureHeading = "What you'll get",
+            features = listOf(
+                FeatureItem(
+                    icon = { Icon(Icons.Filled.Phone, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "App usage",
+                    description = "Track time on supported social apps."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Time breakdown",
+                    description = "See daily time spent per app."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Default.Star, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Usage insights",
+                    description = "Understand your scrolling patterns."
+                )
             )
-            FeatureRow("App usage", "Track time on supported social apps.")
-            FeatureRow("Time breakdown", "See daily time spent per app.")
-            FeatureRow("Usage insights", "Understand your scrolling patterns.")
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "Your privacy",
-            style = MaterialTheme.typography.titleSmall,
-            color = Sc.TextPrimary,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Your activity stays on your device. No messages are collected or screens recorded.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Sc.TextSecondary,
-            lineHeight = 17.sp
         )
     }
 }
@@ -406,43 +382,38 @@ private fun ShortVideoCounterStep(counter: Boolean) {
             CounterPhoneIllustration()
         }
 
-        OnboardingCard {
-            StatusIndicator("Accessibility Access (required)", counter)
-            Text(
-                text = "How the video counter works",
-                style = MaterialTheme.typography.titleSmall,
-                color = Sc.TextPrimary,
-                fontWeight = FontWeight.SemiBold
+        PermissionInfoCard(
+            permissionName = "Accessibility Access",
+            isEnabled = counter,
+            featureHeading = "How the video counter works",
+            features = listOf(
+                FeatureItem(
+                    icon = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Feed detection",
+                    description = "Detects supported Reels, Shorts and other feeds."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Video count",
+                    description = "Estimates how many short videos you watch."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Filled.Check, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Floating counter",
+                    description = "Shows your running count while you scroll."
+                )
             )
-            FeatureRow("Detects video feeds", "Works on supported Reels, Shorts and other short-video feeds.")
-            FeatureRow("Counts videos", "Estimates how many short videos you watch.")
-            FeatureRow("Floating counter", "Shows your running count while you scroll.")
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "Good to know",
-            style = MaterialTheme.typography.titleSmall,
-            color = Sc.TextPrimary,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = "Video counts are estimates and may vary across apps and versions.",
-            style = MaterialTheme.typography.bodySmall,
-            color = Sc.TextSecondary,
-            lineHeight = 17.sp
         )
     }
 }
 
-/** Compact phone showing five platform usage rows (name, time, relative bar). Fills the weighted area so the screen never scrolls. */
+/** Enlarged phone showing five platform usage rows (name, time, relative bar). Fills the weighted area so the screen never scrolls. */
 @Composable
 private fun UsagePhoneIllustration() {
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val maxPhoneW = w * 0.56f
+        val maxPhoneW = w * 0.72f
         val maxPhoneH = h * 0.96f
         val phoneH = minOf(maxPhoneH, maxPhoneW * 2.02f)
         val phoneW = phoneH / 2.02f
@@ -570,13 +541,13 @@ private fun UsagePhoneIllustration() {
     }
 }
 
-/** Compact phone with a vertical short-video feed and a small circular floating counter on its right edge. */
+/** Enlarged phone with a vertical short-video feed and a small circular floating counter on its right edge. */
 @Composable
 private fun CounterPhoneIllustration() {
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val maxPhoneW = w * 0.50f
+        val maxPhoneW = w * 0.68f
         val maxPhoneH = h * 0.96f
         val phoneH = minOf(maxPhoneH, maxPhoneW * 2.02f)
         val phoneW = phoneH / 2.02f
@@ -1199,106 +1170,71 @@ private fun WelcomeIllustration() {
                         cornerRadius = CornerRadius(sw * 0.025f)
                     )
                 }
-
-                // Lime rim light along the top-left body edge.
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Sc.Lime.copy(alpha = 0.75f),
-                            Sc.Lime.copy(alpha = 0.18f),
-                            Color.Transparent
-                        ),
-                        start = phoneTopLeft,
-                        end = Offset(phoneTopLeft.x + phoneW * 0.70f, phoneTopLeft.y + phoneH * 0.45f)
-                    ),
-                    topLeft = phoneTopLeft,
-                    size = phoneSize,
-                    cornerRadius = phoneCorner,
-                    style = Stroke(width = 1.6.dp.toPx())
-                )
-
-                // Home indicator.
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.85f),
-                    topLeft = Offset(
-                        phoneCenter.x - phoneW * 0.16f,
-                        phoneTopLeft.y + phoneH - phoneW * 0.045f - 7.dp.toPx()
-                    ),
-                    size = Size(phoneW * 0.32f, 3.dp.toPx()),
-                    cornerRadius = CornerRadius(1.5.dp.toPx())
-                )
-            }
-
-            // Faint reflection streak on the ground.
-            drawRoundRect(
-                color = Sc.Lime.copy(alpha = 0.20f),
-                topLeft = Offset(phoneCenter.x - phoneW * 0.28f, glowCenter.y + phoneH * 0.045f),
-                size = Size(phoneW * 0.56f, 3.dp.toPx()),
-                cornerRadius = CornerRadius(1.5.dp.toPx())
-            )
-        }
-
-        // Compact analytics card close to the lower phone with a small intentional gap.
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            Row(
-                modifier = Modifier
-                    .offset(x = stageWidth * 0.14f)
-                    .padding(bottom = 10.dp)
-                    .width(stageWidth * 0.72f)
-                    .shadow(16.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF141712))
-                    .border(1.dp, Sc.Lime.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 10.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF0E120C)).border(1.5.dp, Sc.Lime.copy(alpha = 0.45f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(Modifier.size(22.dp)) {
-                        val barW = size.width / 4f
-                        val gap = size.width * 0.10f
-                        val baseline = size.height * 0.72f
-                        var x = (size.width - (barW * 3f + gap * 2f)) / 2f
-                        listOf(0.45f, 0.70f, 1f).forEach { fraction ->
-                            drawRoundRect(
-                                color = Sc.Lime.copy(alpha = 0.90f),
-                                topLeft = Offset(x, baseline - size.height * 0.60f * fraction),
-                                size = Size(barW, size.height * 0.60f * fraction),
-                                cornerRadius = CornerRadius(barW / 2f)
-                            )
-                            x += barW + gap
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(text = "Short videos today", color = Sc.TextSecondary, fontSize = 11.sp)
-                    Text(text = "127", color = Sc.TextPrimary, fontSize = numberFont, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Row(
-                    modifier = Modifier.height(30.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(0.25f, 0.42f, 0.62f, 0.80f, 1f).forEachIndexed { index, fraction ->
-                        Box(
-                            Modifier.width(7.dp).height(34.dp * fraction).clip(RoundedCornerShape(4.dp)).background(
-                                if (index == 4) Sc.Lime else Color(0xFF3F4A22).copy(alpha = 0.55f)
-                            )
-                        )
-                    }
-                }
             }
         }
     }
 }
 
+/** Heart icon for video feed. */
+private fun DrawScope.drawHeartIcon(center: Offset, size: Float) {
+    val path = Path().apply {
+        moveTo(center.x, center.y + size * 0.35f)
+        cubicTo(
+            center.x - size * 0.3f, center.y,
+            center.x - size * 0.5f, center.y - size * 0.2f,
+            center.x, center.y - size * 0.4f
+        )
+        cubicTo(
+            center.x + size * 0.5f, center.y - size * 0.2f,
+            center.x + size * 0.3f, center.y,
+            center.x, center.y + size * 0.35f
+        )
+        close()
+    }
+    drawPath(path, Color.White.copy(alpha = 0.90f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** Comment bubble icon for video feed. */
+private fun DrawScope.drawCommentIcon(center: Offset, size: Float) {
+    val path = Path().apply {
+        moveTo(center.x - size * 0.35f, center.y + size * 0.25f)
+        lineTo(center.x - size * 0.2f, center.y + size * 0.5f)
+        lineTo(center.x - size * 0.1f, center.y + size * 0.25f)
+        cubicTo(
+            center.x + size * 0.35f, center.y + size * 0.25f,
+            center.x + size * 0.5f, center.y - size * 0.1f,
+            center.x + size * 0.35f, center.y - size * 0.3f
+        )
+        cubicTo(
+            center.x + size * 0.35f, center.y - size * 0.5f,
+            center.x - size * 0.35f, center.y - size * 0.5f,
+            center.x - size * 0.35f, center.y - size * 0.1f
+        )
+        close()
+    }
+    drawPath(path, Color.White.copy(alpha = 0.90f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** Share icon for video feed. */
+private fun DrawScope.drawShareIcon(center: Offset, size: Float) {
+    val r = size * 0.35f
+    // Three dots connected by lines (share symbol)
+    listOf(-1f, 0f, 1f).forEach { i ->
+        drawCircle(
+            color = Color.White.copy(alpha = 0.90f),
+            radius = r * 0.3f,
+            center = Offset(center.x, center.y + i * r * 0.9f)
+        )
+    }
+    drawLine(
+        color = Color.White.copy(alpha = 0.90f),
+        start = Offset(center.x, center.y - r * 0.6f),
+        end = Offset(center.x, center.y + r * 0.6f),
+        strokeWidth = 1.8.dp.toPx()
+    )
+}
+
+/** Generic layered video card for Welcome illustration. */
 private fun DrawScope.drawVideoCard(
     center: Offset,
     cardSize: Size,
@@ -1308,114 +1244,19 @@ private fun DrawScope.drawVideoCard(
     playColor: Color
 ) {
     rotate(rotation, center) {
-        val topLeft = Offset(center.x - cardSize.width / 2f, center.y - cardSize.height / 2f)
-        val radius = cardSize.width * 0.09f
-        drawRoundRect(fill, topLeft, cardSize, CornerRadius(radius, radius))
-        drawRoundRect(
-            border,
-            topLeft,
-            cardSize,
-            CornerRadius(radius, radius),
-            style = Stroke(width = 1.2.dp.toPx())
-        )
-        val s = cardSize.width * 0.16f
-        val play = Path().apply {
-            moveTo(center.x - s * 0.32f, center.y - s * 0.52f)
-            lineTo(center.x - s * 0.32f, center.y + s * 0.52f)
-            lineTo(center.x + s * 0.62f, center.y)
+        val halfW = cardSize.width / 2f
+        val halfH = cardSize.height / 2f
+        val tl = Offset(center.x - halfW, center.y - halfH)
+        val cardCorner = CornerRadius(cardSize.width * 0.1f, cardSize.width * 0.1f)
+        drawRoundRect(fill, tl, cardSize, cardCorner)
+        drawRoundRect(border, tl, cardSize, cardCorner, style = Stroke(1.dp.toPx()))
+        val playR = cardSize.width * 0.16f
+        val path = Path().apply {
+            moveTo(center.x - playR * 0.7f, center.y - playR)
+            lineTo(center.x - playR * 0.7f, center.y + playR)
+            lineTo(center.x + playR, center.y)
             close()
         }
-        drawPath(play, playColor)
-    }
-}
-
-private fun DrawScope.drawHeartIcon(center: Offset, iconSize: Float) {
-    val s = iconSize
-    val heart = Path().apply {
-        moveTo(center.x, center.y - s * 0.05f)
-        cubicTo(
-            center.x - s * 0.12f, center.y - s * 0.38f,
-            center.x - s * 0.55f, center.y - s * 0.32f,
-            center.x - s * 0.52f, center.y + s * 0.03f
-        )
-        cubicTo(
-            center.x - s * 0.50f, center.y + s * 0.28f,
-            center.x - s * 0.22f, center.y + s * 0.38f,
-            center.x, center.y + s * 0.48f
-        )
-        cubicTo(
-            center.x + s * 0.22f, center.y + s * 0.38f,
-            center.x + s * 0.50f, center.y + s * 0.28f,
-            center.x + s * 0.52f, center.y + s * 0.03f
-        )
-        cubicTo(
-            center.x + s * 0.55f, center.y - s * 0.32f,
-            center.x + s * 0.12f, center.y - s * 0.38f,
-            center.x, center.y - s * 0.05f
-        )
-        close()
-    }
-    drawPath(heart, Color.White.copy(alpha = 0.12f))
-    drawPath(
-        heart,
-        Color.White,
-        style = Stroke(width = s * 0.08f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    )
-}
-
-private fun DrawScope.drawCommentIcon(center: Offset, iconSize: Float) {
-    val s = iconSize
-    val bubbleW = s
-    val bubbleH = s * 0.78f
-    val topLeft = Offset(center.x - bubbleW / 2f, center.y - bubbleH / 2f - s * 0.08f)
-    drawRoundRect(
-        color = Color.White,
-        topLeft = topLeft,
-        size = Size(bubbleW, bubbleH),
-        cornerRadius = CornerRadius(s * 0.18f, s * 0.18f),
-        style = Stroke(width = s * 0.08f, cap = StrokeCap.Round)
-    )
-    val tail = Path().apply {
-        moveTo(center.x - s * 0.20f, topLeft.y + bubbleH - s * 0.02f)
-        lineTo(center.x - s * 0.30f, topLeft.y + bubbleH + s * 0.24f)
-        lineTo(center.x + s * 0.04f, topLeft.y + bubbleH - s * 0.02f)
-    }
-    drawPath(
-        tail,
-        Color.White,
-        style = Stroke(width = s * 0.08f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    )
-    drawLine(
-        color = Color.White.copy(alpha = 0.85f),
-        start = Offset(center.x - s * 0.25f, center.y - s * 0.20f),
-        end = Offset(center.x + s * 0.25f, center.y - s * 0.20f),
-        strokeWidth = s * 0.07f,
-        cap = StrokeCap.Round
-    )
-    drawLine(
-        color = Color.White.copy(alpha = 0.85f),
-        start = Offset(center.x - s * 0.25f, center.y - s * 0.02f),
-        end = Offset(center.x + s * 0.12f, center.y - s * 0.02f),
-        strokeWidth = s * 0.07f,
-        cap = StrokeCap.Round
-    )
-}
-
-private fun DrawScope.drawShareIcon(center: Offset, iconSize: Float) {
-    val s = iconSize
-    val left = Offset(center.x - s * 0.32f, center.y)
-    val topRight = Offset(center.x + s * 0.32f, center.y - s * 0.34f)
-    val bottomRight = Offset(center.x + s * 0.32f, center.y + s * 0.34f)
-    val lineColor = Color.White.copy(alpha = 0.90f)
-    drawLine(lineColor, left, topRight, strokeWidth = s * 0.08f, cap = StrokeCap.Round)
-    drawLine(lineColor, left, bottomRight, strokeWidth = s * 0.08f, cap = StrokeCap.Round)
-    listOf(left, topRight, bottomRight).forEach { node ->
-        drawCircle(Color.Black.copy(alpha = 0.35f), radius = s * 0.16f, center = node)
-        drawCircle(
-            color = Color.White,
-            radius = s * 0.16f,
-            center = node,
-            style = Stroke(width = s * 0.07f)
-        )
+        drawPath(path, playColor)
     }
 }
