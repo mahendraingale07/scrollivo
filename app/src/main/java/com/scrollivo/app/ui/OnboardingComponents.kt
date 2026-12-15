@@ -8,20 +8,23 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -97,7 +100,8 @@ fun OnboardingSupportingText(text: String) = Text(
 /** Small circular icon with a glyph, used beside onboarding card titles. */
 @Composable
 fun OnboardingCardIcon(glyph: String) = Box(
-    Modifier.size(32.dp)
+    modifier = Modifier
+        .size(32.dp)
         .clip(CircleShape)
         .background(Sc.SurfaceHigh)
         .border(BorderStroke(1.dp, Sc.Outline), CircleShape),
@@ -151,6 +155,199 @@ fun SelectionChip(label: String, selected: Boolean, onClick: () -> Unit) = Box(
 ) {
     Text(text = label, color = if (selected) Sc.Black else Sc.TextPrimary, fontWeight = FontWeight.Medium)
 }
+
+/** Small icon container for feature rows. */
+@Composable
+private fun FeatureIcon(icon: @Composable () -> Unit) = Box(
+    modifier = Modifier
+        .size(32.dp)
+        .clip(RoundedCornerShape(8.dp))
+        .background(Sc.Lime.copy(alpha = 0.12f)),
+    contentAlignment = Alignment.Center
+) {
+    icon()
+}
+
+/** A single feature row: icon, bold title, description underneath. */
+@Composable
+fun FeatureRow(
+    icon: @Composable () -> Unit,
+    title: String,
+    description: String
+) = Row(
+    modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 10.dp),
+    verticalAlignment = Alignment.Top
+) {
+    FeatureIcon(icon)
+    Spacer(modifier = Modifier.width(12.dp))
+    Column(Modifier.weight(1f)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = Sc.TextPrimary
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Sc.TextSecondary,
+            lineHeight = 20.sp
+        )
+    }
+}
+
+/** Supporting info section (Privacy / Good to know) with icon and text. */
+@Composable
+fun SupportingInfoSection(
+    icon: @Composable () -> Unit,
+    title: String,
+    description: String
+) = Row(
+    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+    verticalAlignment = Alignment.Top
+) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Sc.Lime.copy(alpha = 0.10f)),
+        contentAlignment = Alignment.Center
+    ) {
+        icon()
+    }
+    Spacer(modifier = Modifier.width(10.dp))
+    Column(Modifier.weight(1f)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = Sc.TextPrimary
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = description,
+            style = MaterialTheme.typography.bodySmall,
+            color = Sc.TextSecondary,
+            lineHeight = 18.sp
+        )
+    }
+}
+
+/** Divider used within the info card. */
+@Composable
+fun CardDivider() = Box(
+    modifier = Modifier
+        .fillMaxWidth()
+        .height(1.dp)
+        .background(Sc.Outline.copy(alpha = 0.4f))
+        .padding(vertical = 4.dp)
+)
+
+/**
+ * Reusable permission information card for onboarding screens.
+ * Contains: status row, feature rows, and supporting info section.
+ */
+@Composable
+fun PermissionInfoCard(
+    permissionName: String,
+    isEnabled: Boolean,
+    featureHeading: String,
+    features: List<FeatureItem>,
+    supportingInfo: SupportingInfoItem? = null
+) {
+    val surfaceColor = Color(0xFF111411)
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = surfaceColor),
+        border = BorderStroke(1.dp, Sc.Outline.copy(alpha = 0.5f))
+    ) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // Permission status row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = permissionName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Sc.TextPrimary
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(if (isEnabled) Sc.Lime else Sc.TextSecondary.copy(alpha = 0.5f))
+                    )
+                    Text(
+                        text = if (isEnabled) "Enabled" else "Not enabled",
+                        color = if (isEnabled) Sc.Lime else Sc.TextSecondary,
+                        fontWeight = FontWeight.Medium,
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+            }
+
+            CardDivider()
+
+            // Feature section heading
+            Text(
+                text = featureHeading,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = Sc.TextPrimary,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+
+            // Feature rows
+            features.forEachIndexed { index, feature ->
+                FeatureRow(
+                    icon = feature.icon,
+                    title = feature.title,
+                    description = feature.description
+                )
+                if (index < features.lastIndex) {
+                    CardDivider()
+                }
+            }
+
+            supportingInfo?.let { info ->
+                // Supporting info section (privacy / good to know)
+                Spacer(modifier = Modifier.height(4.dp))
+                CardDivider()
+                SupportingInfoSection(
+                    icon = info.icon,
+                    title = info.title,
+                    description = info.description
+                )
+            }
+        }
+    }
+}
+
+/** Data class for a feature row item. */
+data class FeatureItem(
+    val icon: @Composable () -> Unit,
+    val title: String,
+    val description: String
+)
+
+/** Data class for supporting info section. */
+data class SupportingInfoItem(
+    val icon: @Composable () -> Unit,
+    val title: String,
+    val description: String
+)
 
 /** Wraps children onto multiple lines instead of clipping them with horizontal scroll. */
 @Composable
@@ -292,7 +489,7 @@ fun PhoneIllustration() = Box(modifier = Modifier.size(300.dp, 510.dp)) {
     // Floating counter badge at the top-right of the phone.
     // phoneX = 21.dp, phoneW = 108.dp, phoneY = 23.dp for this 150x290dp box.
     Box(
-        Modifier
+        modifier = Modifier
             .offset(x = 265.dp, y = 50.dp)
             .clip(RoundedCornerShape(8.dp))
             .background(Sc.Lime)
@@ -355,3 +552,4 @@ fun CheckIllustration() = Box(Modifier.size(110.dp, 110.dp), contentAlignment = 
         )
     }
 }
+

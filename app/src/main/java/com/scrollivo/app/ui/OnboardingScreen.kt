@@ -12,9 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -77,11 +76,10 @@ fun OnboardingScreen(vm: MainViewModel, onFinished: () -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
-    // Daily-goal selections (step 3): seeded from saved settings so reopening onboarding
+    // Daily-goal selections (step 1): seeded from saved settings so reopening onboarding
     // never overwrites a valid saved choice; defaults apply only when no valid selection exists.
     var countSelection by remember { mutableIntStateOf(seedCountSelection(settings)) }
     var timeSelection by remember { mutableIntStateOf(seedTimeSelection(settings)) }
-
     val onCountSelect: (Int) -> Unit = { idx ->
         countSelection = idx
         vm.update { it.copy(countGoal = countLimitPresets[idx], countGoalEnabled = true) }
@@ -90,21 +88,6 @@ fun OnboardingScreen(vm: MainViewModel, onFinished: () -> Unit) {
         timeSelection = idx
         vm.update { it.copy(timeLimitMin = timeLimitPresets[idx].first, timeGoalEnabled = true) }
     }
-    val onGoalsContinue: () -> Unit = {
-        // Persist the displayed selections (covers the untouched-defaults case) then advance.
-        vm.update {
-            it.copy(
-                countGoal = countLimitPresets[countSelection],
-                countGoalEnabled = true,
-                timeLimitMin = timeLimitPresets[timeSelection].first,
-                timeGoalEnabled = true
-            )
-        }
-        step++
-    }
-
-    // Scroll state for all steps - content area is independently scrollable
-    val scrollState = rememberScrollState()
 
     Column(
         modifier = Modifier
@@ -114,19 +97,18 @@ fun OnboardingScreen(vm: MainViewModel, onFinished: () -> Unit) {
             .navigationBarsPadding()
             .padding(horizontal = OnboardingSpec.Margin, vertical = 12.dp)
     ) {
-        // Step content area: scrollable with proper content padding so bottom Row doesn't clip
+        // Step content area: sized to fit within viewport without scrolling
         Column(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(scrollState)
                 .padding(vertical = 12.dp)
         ) {
             when (step) {
                 0 -> WelcomeStep()
-                1 -> PrivacyStep()
-                2 -> PermissionsStep(usage, counter, context)
-                3 -> GoalsStep(countSelection, timeSelection, onCountSelect, onTimeSelect)
+                1 -> DailyGoalsStep(countSelection, timeSelection, onCountSelect, onTimeSelect)
+                2 -> UsageAccessStep(usage)
+                3 -> ShortVideoCounterStep(counter)
                 else -> CompletionStep()
             }
         }
@@ -137,23 +119,63 @@ fun OnboardingScreen(vm: MainViewModel, onFinished: () -> Unit) {
         // Steps 0-1 keep their original layout; steps 2-4 use full-width pinned actions
         // with Skip below Continue (never beside it, so Continue stays full width).
         when (step) {
-            2 -> Column(
-                modifier = Modifier.fillMaxWidth(),
+            0 -> Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                PrimaryButton(
+                    text = "Get started",
+                    onClick = { step++ }
+                )
+            }
+            1 -> Column(
+                modifier = Modifier
+                    .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 PrimaryButton(text = "Continue", onClick = { step++ })
-                TextButton(onClick = { step++ }) { Text("Skip for now") }
             }
-            3 -> PrimaryButton(
-                text = "Continue",
-                onClick = onGoalsContinue,
-                modifier = Modifier.fillMaxWidth()
-            )
+            2 -> {
+                PrimaryButton(
+                    text = if (usage) "Continue" else "Allow Usage Access",
+                    onClick = {
+                        if (usage) {
+                            step++
+                        } else {
+                            vm.refresh()
+                            openSettings(context, Settings.ACTION_USAGE_ACCESS_SETTINGS)
+                        }
+                    }
+                )
+            }
+            3 -> {
+                PrimaryButton(
+                    text = if (counter) "Continue" else "Open Accessibility Settings",
+                    onClick = {
+                        if (counter) {
+                            step++
+                        } else {
+                            vm.refresh()
+                            openSettings(context, Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                        }
+                    }
+                )
+            }
             LAST_STEP -> PrimaryButton(
                 text = "Go to Home",
                 onClick = {
-                    vm.update { it.copy(onboardingDone = true) }
+                    vm.update {
+                        it.copy(
+                            onboardingDone = true,
+                            countGoalEnabled = true,
+                            countGoal = countLimitPresets.getOrElse(countSelection) { 100 },
+                            timeGoalEnabled = true,
+                            timeLimitMin = timeLimitPresets.getOrElse(timeSelection) { 120 to "" }.first
+                        )
+                    }
                     onFinished()
                 }
             )
@@ -183,6 +205,606 @@ private fun WelcomeStep() {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         WelcomeIllustration()
     }
+}
+
+/** Step 1: Daily Goals — four-option selection grids for count and time with a live summary. Count goal is enabled by default. */
+@Composable
+private fun DailyGoalsStep(
+    countSelection: Int,
+    timeSelection: Int,
+    onCountSelect: (Int) -> Unit,
+    onTimeSelect: (Int) -> Unit
+) {
+    OnboardingHeader(
+        title = "Set your daily goals",
+        body = "Choose limits that work for you."
+    )
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    Text("Daily short-video count", style = MaterialTheme.typography.titleSmall, color = Sc.TextSecondary)
+    Spacer(modifier = Modifier.height(8.dp))
+    // Count goal is always enabled by default during onboarding
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            countLimitPresets.take(2).forEachIndexed { index, count ->
+                GoalOptionCard(
+                    label = "${count} videos",
+                    selected = countSelection == index,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onCountSelect(index) }
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            countLimitPresets.drop(2).forEachIndexed { offset, count ->
+                val index = offset + 2
+                GoalOptionCard(
+                    label = "${count} videos",
+                    selected = countSelection == index,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onCountSelect(index) }
+                )
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(24.dp))
+
+    Text("Daily app time", style = MaterialTheme.typography.titleSmall, color = Sc.TextSecondary)
+    Spacer(modifier = Modifier.height(8.dp))
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            timeLimitPresets.take(2).forEachIndexed { index, (_, label) ->
+                GoalOptionCard(
+                    label = label,
+                    selected = timeSelection == index,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onTimeSelect(index) }
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            timeLimitPresets.drop(2).forEachIndexed { offset, (_, label) ->
+                val index = offset + 2
+                GoalOptionCard(
+                    label = label,
+                    selected = timeSelection == index,
+                    modifier = Modifier.weight(1f),
+                    onClick = { onTimeSelect(index) }
+                )
+            }
+        }
+    }
+
+    Spacer(modifier = Modifier.height(16.dp))
+
+    // Summary card showing the exact selected values; updates live as selections change.
+    OnboardingCard {
+        Text(
+            text = "Your daily goals",
+            style = MaterialTheme.typography.titleMedium,
+            color = Sc.Lime,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        val summaryParts = mutableListOf<String>()
+        summaryParts.add("${countLimitPresets[countSelection]} videos")
+        summaryParts.add("${timeLimitPresets[timeSelection].second}")
+        Text(
+            text = summaryParts.joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = Sc.TextPrimary
+        )
+        Secondary("You can change these anytime in Settings.")
+    }
+}
+
+/** Compact step header for the permission screens: eyebrow, title, supporting body. */
+@Composable
+private fun StepHeader(eyebrow: String, title: String, body: String) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            text = eyebrow,
+            color = Sc.Lime,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 2.sp
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineLarge,
+            fontSize = 32.sp,
+            fontWeight = FontWeight.Bold,
+            color = Sc.TextPrimary
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = body,
+            style = MaterialTheme.typography.bodyMedium,
+            color = Sc.TextSecondary,
+            lineHeight = 21.sp
+        )
+    }
+}
+
+/** Step 2: Usage Access — STEP 01 header, compact phone with five platform usage rows, measures card, privacy note. */
+@Composable
+private fun UsageAccessStep(usage: Boolean) {
+    Column(Modifier.fillMaxHeight()) {
+        StepHeader(
+            eyebrow = "STEP 01",
+            title = "Track your app usage.",
+            body = "See how much time you spend on social apps."
+        )
+
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            UsagePhoneIllustration()
+        }
+
+        PermissionInfoCard(
+            permissionName = "Usage Access",
+            isEnabled = usage,
+            featureHeading = "What you'll get",
+            features = listOf(
+                FeatureItem(
+                    icon = { Icon(Icons.Filled.Phone, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "App usage",
+                    description = "Track time on supported social apps."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Filled.Settings, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Time breakdown",
+                    description = "See daily time spent per app."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Default.Star, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Usage insights",
+                    description = "Understand your scrolling patterns."
+                )
+            )
+        )
+    }
+}
+
+/** Step 3: Short-video Counter — STEP 02 header, phone with vertical feed and right-edge floating counter, info card, important note. */
+@Composable
+private fun ShortVideoCounterStep(counter: Boolean) {
+    Column(Modifier.fillMaxHeight()) {
+        StepHeader(
+            eyebrow = "STEP 02",
+            title = "Count your short videos.",
+            body = "See how many Reels, Shorts and similar videos you watch."
+        )
+
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+            CounterPhoneIllustration()
+        }
+
+        PermissionInfoCard(
+            permissionName = "Accessibility Access",
+            isEnabled = counter,
+            featureHeading = "How the video counter works",
+            features = listOf(
+                FeatureItem(
+                    icon = { Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Feed detection",
+                    description = "Detects supported Reels, Shorts and other feeds."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Default.Settings, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Video count",
+                    description = "Estimates how many short videos you watch."
+                ),
+                FeatureItem(
+                    icon = { Icon(Icons.Filled.Check, contentDescription = null, tint = Sc.Lime, modifier = Modifier.size(18.dp)) },
+                    title = "Floating counter",
+                    description = "Shows your running count while you scroll."
+                )
+            )
+        )
+    }
+}
+
+/** Enlarged phone showing five platform usage rows (name, time, relative bar). Fills the weighted area so the screen never scrolls. */
+@Composable
+private fun UsagePhoneIllustration() {
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val maxPhoneW = w * 0.72f
+        val maxPhoneH = h * 0.96f
+        val phoneH = minOf(maxPhoneH, maxPhoneW * 2.02f)
+        val phoneW = phoneH / 2.02f
+        val phoneX = (w - phoneW) / 2f
+        val phoneY = (h - phoneH) / 2f
+        val phoneCorner = CornerRadius(phoneW * 0.11f, phoneW * 0.11f)
+
+        // Soft olive ground glow beneath the phone.
+        val glowCenter = Offset(phoneX + phoneW / 2f, phoneY + phoneH)
+        val glowRadius = phoneW * 0.85f
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.22f), Sc.Lime.copy(alpha = 0.07f), Color.Transparent),
+                center = glowCenter,
+                radius = glowRadius
+            ),
+            topLeft = Offset(glowCenter.x - glowRadius, glowCenter.y - glowRadius * 0.28f),
+            size = Size(glowRadius * 2f, glowRadius * 0.56f)
+        )
+
+        // Phone body with subtle dark gradient, outline and olive rim light.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF3B3B3B), Color(0xFF171717), Color(0xFF060606)),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneX + phoneW, phoneY + phoneH)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner
+        )
+        drawRoundRect(
+            color = Sc.Track,
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.dp.toPx())
+        )
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.55f), Sc.Lime.copy(alpha = 0.14f), Color.Transparent),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneX + phoneW * 0.70f, phoneY + phoneH * 0.45f)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.4.dp.toPx())
+        )
+
+        // Screen.
+        val inset = phoneW * 0.045f
+        val screenX = phoneX + inset
+        val screenY = phoneY + inset
+        val screenW = phoneW - inset * 2f
+        val screenH = phoneH - inset * 2f
+        val screenPath = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = androidx.compose.ui.geometry.Rect(screenX, screenY, screenX + screenW, screenY + screenH),
+                    cornerRadius = CornerRadius(screenW * 0.085f, screenW * 0.085f)
+                )
+            )
+        }
+        clipPath(screenPath) {
+            drawRect(Sc.Black, Offset(screenX, screenY), Size(screenW, screenH))
+
+            // Five platform usage rows: dot, name, time, relative bar.
+            val rows = listOf(
+                Triple(Color(0xFFE4405F), "Instagram", "1h 20m" to 80),
+                Triple(Color(0xFFE05252), "YouTube", "45 min" to 45),
+                Triple(Color(0xFF69C9D0), "TikTok", "32 min" to 32),
+                Triple(Color(0xFFE8D44D), "Snapchat", "25 min" to 25),
+                Triple(Color(0xFF4A90D9), "Facebook", "18 min" to 18)
+            )
+            val rowTop = screenY + screenH * 0.09f
+            val rowH = screenH * 0.165f
+            val namePaint = Paint().apply {
+                color = android.graphics.Color.WHITE
+                textSize = screenW * 0.082f
+                typeface = Typeface.DEFAULT_BOLD
+                isAntiAlias = true
+            }
+            val timePaint = Paint().apply {
+                color = 0xFF9A9A9A.toInt()
+                textSize = screenW * 0.072f
+                typeface = Typeface.DEFAULT
+                textAlign = Paint.Align.RIGHT
+                isAntiAlias = true
+            }
+            rows.forEachIndexed { index, row ->
+                val cy = rowTop + rowH * index + rowH * 0.34f
+                val dotCx = screenX + screenW * 0.11f
+                drawCircle(row.first, radius = screenW * 0.028f, center = Offset(dotCx, cy))
+                val nameX = dotCx + screenW * 0.075f
+                with(drawContext.canvas.nativeCanvas) {
+                    val nameBaseline = cy - (namePaint.fontMetrics.ascent + namePaint.fontMetrics.descent) / 2f
+                    drawText(row.second, nameX, nameBaseline, namePaint)
+                    drawText(row.third.first, screenX + screenW * 0.92f, nameBaseline, timePaint)
+                }
+                val barY = rowTop + rowH * index + rowH * 0.62f
+                val barMaxW = screenW * 0.81f
+                drawRoundRect(
+                    color = Sc.Track,
+                    topLeft = Offset(nameX, barY),
+                    size = Size(barMaxW, screenW * 0.022f),
+                    cornerRadius = CornerRadius(screenW * 0.011f, screenW * 0.011f)
+                )
+                drawRoundRect(
+                    color = if (index == 0) Sc.Lime else Color(0xFF5B7A33),
+                    topLeft = Offset(nameX, barY),
+                    size = Size(barMaxW * (row.third.second / 80f), screenW * 0.022f),
+                    cornerRadius = CornerRadius(screenW * 0.011f, screenW * 0.011f)
+                )
+            }
+        }
+
+        // Home indicator.
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.80f),
+            topLeft = Offset(phoneX + phoneW / 2f - phoneW * 0.16f, phoneY + phoneH - phoneW * 0.045f - 7.dp.toPx()),
+            size = Size(phoneW * 0.32f, 3.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx())
+        )
+    }
+}
+
+/** Enlarged phone with a vertical short-video feed and a small circular floating counter on its right edge. */
+@Composable
+private fun CounterPhoneIllustration() {
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        val maxPhoneW = w * 0.68f
+        val maxPhoneH = h * 0.96f
+        val phoneH = minOf(maxPhoneH, maxPhoneW * 2.02f)
+        val phoneW = phoneH / 2.02f
+        val counterR = phoneW * 0.19f
+        val phoneX = (w - phoneW) / 2f - counterR * 0.45f
+        val phoneY = (h - phoneH) / 2f
+        val phoneCorner = CornerRadius(phoneW * 0.11f, phoneW * 0.11f)
+        val phoneRight = phoneX + phoneW
+
+        // Soft olive ground glow beneath the phone.
+        val glowCenter = Offset(phoneX + phoneW / 2f, phoneY + phoneH)
+        val glowRadius = phoneW * 0.85f
+        drawOval(
+            brush = Brush.radialGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.22f), Sc.Lime.copy(alpha = 0.07f), Color.Transparent),
+                center = glowCenter,
+                radius = glowRadius
+            ),
+            topLeft = Offset(glowCenter.x - glowRadius, glowCenter.y - glowRadius * 0.28f),
+            size = Size(glowRadius * 2f, glowRadius * 0.56f)
+        )
+
+        // Phone body.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color(0xFF3B3B3B), Color(0xFF171717), Color(0xFF060606)),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneRight, phoneY + phoneH)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner
+        )
+        drawRoundRect(
+            color = Sc.Track,
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.dp.toPx())
+        )
+
+        // Screen with the vertical video feed.
+        val inset = phoneW * 0.045f
+        val screenX = phoneX + inset
+        val screenY = phoneY + inset
+        val screenW = phoneW - inset * 2f
+        val screenH = phoneH - inset * 2f
+        val screenPath = Path().apply {
+            addRoundRect(
+                RoundRect(
+                    rect = androidx.compose.ui.geometry.Rect(screenX, screenY, screenX + screenW, screenY + screenH),
+                    cornerRadius = CornerRadius(screenW * 0.085f, screenW * 0.085f)
+                )
+            )
+        }
+        clipPath(screenPath) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color(0xFF8AA0A3), Color(0xFF46626A), Color(0xFF16262F)),
+                    startY = screenY,
+                    endY = screenY + screenH
+                ),
+                topLeft = Offset(screenX, screenY),
+                size = Size(screenW, screenH)
+            )
+            val backRange = Path().apply {
+                moveTo(screenX, screenY + screenH * 0.42f)
+                lineTo(screenX + screenW * 0.16f, screenY + screenH * 0.24f)
+                lineTo(screenX + screenW * 0.29f, screenY + screenH * 0.32f)
+                lineTo(screenX + screenW * 0.47f, screenY + screenH * 0.17f)
+                lineTo(screenX + screenW * 0.61f, screenY + screenH * 0.29f)
+                lineTo(screenX + screenW * 0.77f, screenY + screenH * 0.21f)
+                lineTo(screenX + screenW, screenY + screenH * 0.36f)
+                lineTo(screenX + screenW, screenY + screenH * 0.62f)
+                lineTo(screenX, screenY + screenH * 0.62f)
+                close()
+            }
+            drawPath(backRange, Color(0xFF82999C).copy(alpha = 0.95f))
+            val midRange = Path().apply {
+                moveTo(screenX, screenY + screenH * 0.60f)
+                lineTo(screenX + screenW * 0.22f, screenY + screenH * 0.42f)
+                lineTo(screenX + screenW * 0.38f, screenY + screenH * 0.52f)
+                lineTo(screenX + screenW * 0.58f, screenY + screenH * 0.38f)
+                lineTo(screenX + screenW * 0.74f, screenY + screenH * 0.50f)
+                lineTo(screenX + screenW, screenY + screenH * 0.44f)
+                lineTo(screenX + screenW, screenY + screenH * 0.78f)
+                lineTo(screenX, screenY + screenH * 0.78f)
+                close()
+            }
+            drawPath(midRange, Color(0xFF36545C))
+            val frontRange = Path().apply {
+                moveTo(screenX, screenY + screenH * 0.80f)
+                lineTo(screenX + screenW * 0.14f, screenY + screenH * 0.63f)
+                lineTo(screenX + screenW * 0.40f, screenY + screenH * 0.59f)
+                lineTo(screenX + screenW * 0.55f, screenY + screenH * 0.69f)
+                lineTo(screenX + screenW * 0.70f, screenY + screenH * 0.61f)
+                lineTo(screenX + screenW, screenY + screenH * 0.65f)
+                lineTo(screenX + screenW, screenY + screenH)
+                lineTo(screenX, screenY + screenH)
+                close()
+            }
+            drawPath(frontRange, Color(0xFF0D1C26))
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(Color.Transparent, Color.Black.copy(alpha = 0.50f)),
+                    startY = screenY + screenH * 0.60f,
+                    endY = screenY + screenH
+                ),
+                topLeft = Offset(screenX, screenY + screenH * 0.60f),
+                size = Size(screenW, screenH * 0.40f)
+            )
+            drawCircle(
+                color = Color.Black.copy(alpha = 0.65f),
+                radius = screenW * 0.022f,
+                center = Offset(screenX + screenW * 0.50f, screenY + screenH * 0.035f)
+            )
+
+            // Right-edge action icons: like, comment, share, more.
+            val iconSizePx = screenW * 0.145f
+            val iconsX = screenX + screenW - screenW * 0.115f
+            drawHeartIcon(Offset(iconsX, screenY + screenH * 0.40f), iconSizePx)
+            drawCommentIcon(Offset(iconsX, screenY + screenH * 0.515f), iconSizePx)
+            drawShareIcon(Offset(iconsX, screenY + screenH * 0.63f), iconSizePx)
+            listOf(-1f, 0f, 1f).forEach { s ->
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.90f),
+                    radius = iconSizePx * 0.07f,
+                    center = Offset(iconsX, screenY + screenH * 0.745f + s * iconSizePx * 0.24f)
+                )
+            }
+
+            // Creator row: avatar ring and caption bars.
+            val avatarCenter = Offset(screenX + screenW * 0.115f, screenY + screenH * 0.855f)
+            val avatarR = screenW * 0.085f
+            drawCircle(Color(0xFF1B2A33).copy(alpha = 0.90f), avatarR, avatarCenter)
+            drawCircle(
+                color = Sc.TextPrimary.copy(alpha = 0.85f),
+                radius = avatarR,
+                center = avatarCenter,
+                style = Stroke(width = 1.6.dp.toPx())
+            )
+            drawCircle(
+                color = Color.White.copy(alpha = 0.75f),
+                radius = avatarR * 0.32f,
+                center = Offset(avatarCenter.x, avatarCenter.y - avatarR * 0.28f)
+            )
+            drawArc(
+                color = Color.White.copy(alpha = 0.75f),
+                startAngle = 180f,
+                sweepAngle = 180f,
+                useCenter = true,
+                topLeft = Offset(avatarCenter.x - avatarR * 0.50f, avatarCenter.y + avatarR * 0.02f),
+                size = Size(avatarR, avatarR)
+            )
+            val textX = avatarCenter.x + avatarR + screenW * 0.045f
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.85f),
+                topLeft = Offset(textX, avatarCenter.y - avatarR * 0.55f),
+                size = Size(screenW * 0.28f, screenW * 0.045f),
+                cornerRadius = CornerRadius(screenW * 0.022f)
+            )
+            drawRoundRect(
+                color = Color.White.copy(alpha = 0.45f),
+                topLeft = Offset(textX, avatarCenter.y + avatarR * 0.18f),
+                size = Size(screenW * 0.38f, screenW * 0.045f),
+                cornerRadius = CornerRadius(screenW * 0.022f)
+            )
+        }
+
+        // Olive rim light along the top-left body edge.
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Sc.Lime.copy(alpha = 0.55f), Sc.Lime.copy(alpha = 0.14f), Color.Transparent),
+                start = Offset(phoneX, phoneY),
+                end = Offset(phoneX + phoneW * 0.70f, phoneY + phoneH * 0.45f)
+            ),
+            topLeft = Offset(phoneX, phoneY),
+            size = Size(phoneW, phoneH),
+            cornerRadius = phoneCorner,
+            style = Stroke(width = 1.4.dp.toPx())
+        )
+
+        // Small circular floating counter on the phone's right edge, showing 127.
+        val counterCenter = Offset(phoneRight, phoneY + phoneH * 0.30f)
+        drawCircle(
+            color = Color.Black.copy(alpha = 0.35f),
+            radius = counterR * 1.06f,
+            center = Offset(counterCenter.x + counterR * 0.10f, counterCenter.y + counterR * 0.14f)
+        )
+        drawCircle(Sc.Lime, radius = counterR, center = counterCenter)
+        drawCircle(
+            color = Sc.Black.copy(alpha = 0.55f),
+            radius = counterR,
+            center = counterCenter,
+            style = Stroke(width = 1.6.dp.toPx())
+        )
+        with(drawContext.canvas.nativeCanvas) {
+            val textPaint = Paint().apply {
+                color = android.graphics.Color.BLACK
+                textSize = counterR * 0.95f
+                typeface = Typeface.DEFAULT_BOLD
+                textAlign = Paint.Align.CENTER
+                isAntiAlias = true
+            }
+            val baseline = counterCenter.y - (textPaint.fontMetrics.ascent + textPaint.fontMetrics.descent) / 2f
+            drawText("127", counterCenter.x, baseline, textPaint)
+        }
+
+        // Home indicator.
+        drawRoundRect(
+            color = Color.White.copy(alpha = 0.80f),
+            topLeft = Offset(phoneX + phoneW / 2f - phoneW * 0.16f, phoneY + phoneH - phoneW * 0.045f - 7.dp.toPx()),
+            size = Size(phoneW * 0.32f, 3.dp.toPx()),
+            cornerRadius = CornerRadius(1.5.dp.toPx())
+        )
+    }
+}
+
+/** Step 4: Completion — header, illustration and thanks; the single "Go to Home" button lives in the pinned bottom action container. */
+@Composable
+private fun CompletionStep() {
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        OnboardingHeader(
+            title = "You're all set!",
+            body = "Your Scrollivo is ready. Start your intentional scrolling journey today."
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        CheckIllustration()
+        Text(
+            text = "Thanks for setting up Scrollivo!",
+            style = MaterialTheme.typography.titleMedium,
+            color = Sc.TextPrimary
+        )
+    }
+}
+
+/** One selectable option card in a daily-goals grid. Selected: lime fill, black text. */
+@Composable
+private fun GoalOptionCard(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
+    modifier = modifier
+        .height(56.dp)
+        .clip(RoundedCornerShape(16.dp))
+        .background(if (selected) Sc.Lime else Color(0xFF1B1B1B))
+        .border(BorderStroke(1.dp, if (selected) Sc.Lime else Sc.Track), RoundedCornerShape(16.dp))
+        .clickable(onClick = onClick),
+    contentAlignment = Alignment.Center
+) {
+    Text(
+        text = label,
+        color = if (selected) Sc.Black else Sc.TextPrimary,
+        style = MaterialTheme.typography.titleSmall,
+        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+    )
 }
 
 /**
@@ -548,106 +1170,71 @@ private fun WelcomeIllustration() {
                         cornerRadius = CornerRadius(sw * 0.025f)
                     )
                 }
-
-                // Lime rim light along the top-left body edge.
-                drawRoundRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Sc.Lime.copy(alpha = 0.75f),
-                            Sc.Lime.copy(alpha = 0.18f),
-                            Color.Transparent
-                        ),
-                        start = phoneTopLeft,
-                        end = Offset(phoneTopLeft.x + phoneW * 0.70f, phoneTopLeft.y + phoneH * 0.45f)
-                    ),
-                    topLeft = phoneTopLeft,
-                    size = phoneSize,
-                    cornerRadius = phoneCorner,
-                    style = Stroke(width = 1.6.dp.toPx())
-                )
-
-                // Home indicator.
-                drawRoundRect(
-                    color = Color.White.copy(alpha = 0.85f),
-                    topLeft = Offset(
-                        phoneCenter.x - phoneW * 0.16f,
-                        phoneTopLeft.y + phoneH - phoneW * 0.045f - 7.dp.toPx()
-                    ),
-                    size = Size(phoneW * 0.32f, 3.dp.toPx()),
-                    cornerRadius = CornerRadius(1.5.dp.toPx())
-                )
-            }
-
-            // Faint reflection streak on the ground.
-            drawRoundRect(
-                color = Sc.Lime.copy(alpha = 0.20f),
-                topLeft = Offset(phoneCenter.x - phoneW * 0.28f, glowCenter.y + phoneH * 0.045f),
-                size = Size(phoneW * 0.56f, 3.dp.toPx()),
-                cornerRadius = CornerRadius(1.5.dp.toPx())
-            )
-        }
-
-        // Compact analytics card close to the lower phone with a small intentional gap.
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-            Row(
-                modifier = Modifier
-                    .offset(x = stageWidth * 0.14f)
-                    .padding(bottom = 10.dp)
-                    .width(stageWidth * 0.72f)
-                    .shadow(16.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF141712))
-                    .border(1.dp, Sc.Lime.copy(alpha = 0.45f), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 10.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFF0E120C)).border(1.5.dp, Sc.Lime.copy(alpha = 0.45f), CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Canvas(Modifier.size(22.dp)) {
-                        val barW = size.width / 4f
-                        val gap = size.width * 0.10f
-                        val baseline = size.height * 0.72f
-                        var x = (size.width - (barW * 3f + gap * 2f)) / 2f
-                        listOf(0.45f, 0.70f, 1f).forEach { fraction ->
-                            drawRoundRect(
-                                color = Sc.Lime.copy(alpha = 0.90f),
-                                topLeft = Offset(x, baseline - size.height * 0.60f * fraction),
-                                size = Size(barW, size.height * 0.60f * fraction),
-                                cornerRadius = CornerRadius(barW / 2f)
-                            )
-                            x += barW + gap
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(text = "Short videos today", color = Sc.TextSecondary, fontSize = 11.sp)
-                    Text(text = "127", color = Sc.TextPrimary, fontSize = numberFont, fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.width(10.dp))
-                Row(
-                    modifier = Modifier.height(30.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    listOf(0.25f, 0.42f, 0.62f, 0.80f, 1f).forEachIndexed { index, fraction ->
-                        Box(
-                            Modifier.width(7.dp).height(34.dp * fraction).clip(RoundedCornerShape(4.dp)).background(
-                                if (index == 4) Sc.Lime else Color(0xFF3F4A22).copy(alpha = 0.55f)
-                            )
-                        )
-                    }
-                }
             }
         }
     }
 }
 
+/** Heart icon for video feed. */
+private fun DrawScope.drawHeartIcon(center: Offset, size: Float) {
+    val path = Path().apply {
+        moveTo(center.x, center.y + size * 0.35f)
+        cubicTo(
+            center.x - size * 0.3f, center.y,
+            center.x - size * 0.5f, center.y - size * 0.2f,
+            center.x, center.y - size * 0.4f
+        )
+        cubicTo(
+            center.x + size * 0.5f, center.y - size * 0.2f,
+            center.x + size * 0.3f, center.y,
+            center.x, center.y + size * 0.35f
+        )
+        close()
+    }
+    drawPath(path, Color.White.copy(alpha = 0.90f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** Comment bubble icon for video feed. */
+private fun DrawScope.drawCommentIcon(center: Offset, size: Float) {
+    val path = Path().apply {
+        moveTo(center.x - size * 0.35f, center.y + size * 0.25f)
+        lineTo(center.x - size * 0.2f, center.y + size * 0.5f)
+        lineTo(center.x - size * 0.1f, center.y + size * 0.25f)
+        cubicTo(
+            center.x + size * 0.35f, center.y + size * 0.25f,
+            center.x + size * 0.5f, center.y - size * 0.1f,
+            center.x + size * 0.35f, center.y - size * 0.3f
+        )
+        cubicTo(
+            center.x + size * 0.35f, center.y - size * 0.5f,
+            center.x - size * 0.35f, center.y - size * 0.5f,
+            center.x - size * 0.35f, center.y - size * 0.1f
+        )
+        close()
+    }
+    drawPath(path, Color.White.copy(alpha = 0.90f), style = Stroke(1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+}
+
+/** Share icon for video feed. */
+private fun DrawScope.drawShareIcon(center: Offset, size: Float) {
+    val r = size * 0.35f
+    // Three dots connected by lines (share symbol)
+    listOf(-1f, 0f, 1f).forEach { i ->
+        drawCircle(
+            color = Color.White.copy(alpha = 0.90f),
+            radius = r * 0.3f,
+            center = Offset(center.x, center.y + i * r * 0.9f)
+        )
+    }
+    drawLine(
+        color = Color.White.copy(alpha = 0.90f),
+        start = Offset(center.x, center.y - r * 0.6f),
+        end = Offset(center.x, center.y + r * 0.6f),
+        strokeWidth = 1.8.dp.toPx()
+    )
+}
+
+/** Generic layered video card for Welcome illustration. */
 private fun DrawScope.drawVideoCard(
     center: Offset,
     cardSize: Size,
@@ -657,309 +1244,19 @@ private fun DrawScope.drawVideoCard(
     playColor: Color
 ) {
     rotate(rotation, center) {
-        val topLeft = Offset(center.x - cardSize.width / 2f, center.y - cardSize.height / 2f)
-        val radius = cardSize.width * 0.09f
-        drawRoundRect(fill, topLeft, cardSize, CornerRadius(radius, radius))
-        drawRoundRect(
-            border,
-            topLeft,
-            cardSize,
-            CornerRadius(radius, radius),
-            style = Stroke(width = 1.2.dp.toPx())
-        )
-        val s = cardSize.width * 0.16f
-        val play = Path().apply {
-            moveTo(center.x - s * 0.32f, center.y - s * 0.52f)
-            lineTo(center.x - s * 0.32f, center.y + s * 0.52f)
-            lineTo(center.x + s * 0.62f, center.y)
+        val halfW = cardSize.width / 2f
+        val halfH = cardSize.height / 2f
+        val tl = Offset(center.x - halfW, center.y - halfH)
+        val cardCorner = CornerRadius(cardSize.width * 0.1f, cardSize.width * 0.1f)
+        drawRoundRect(fill, tl, cardSize, cardCorner)
+        drawRoundRect(border, tl, cardSize, cardCorner, style = Stroke(1.dp.toPx()))
+        val playR = cardSize.width * 0.16f
+        val path = Path().apply {
+            moveTo(center.x - playR * 0.7f, center.y - playR)
+            lineTo(center.x - playR * 0.7f, center.y + playR)
+            lineTo(center.x + playR, center.y)
             close()
         }
-        drawPath(play, playColor)
-    }
-}
-
-private fun DrawScope.drawHeartIcon(center: Offset, iconSize: Float) {
-    val s = iconSize
-    val heart = Path().apply {
-        moveTo(center.x, center.y - s * 0.05f)
-        cubicTo(
-            center.x - s * 0.12f, center.y - s * 0.38f,
-            center.x - s * 0.55f, center.y - s * 0.32f,
-            center.x - s * 0.52f, center.y + s * 0.03f
-        )
-        cubicTo(
-            center.x - s * 0.50f, center.y + s * 0.28f,
-            center.x - s * 0.22f, center.y + s * 0.38f,
-            center.x, center.y + s * 0.48f
-        )
-        cubicTo(
-            center.x + s * 0.22f, center.y + s * 0.38f,
-            center.x + s * 0.50f, center.y + s * 0.28f,
-            center.x + s * 0.52f, center.y + s * 0.03f
-        )
-        cubicTo(
-            center.x + s * 0.55f, center.y - s * 0.32f,
-            center.x + s * 0.12f, center.y - s * 0.38f,
-            center.x, center.y - s * 0.05f
-        )
-        close()
-    }
-    drawPath(heart, Color.White.copy(alpha = 0.12f))
-    drawPath(
-        heart,
-        Color.White,
-        style = Stroke(width = s * 0.08f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    )
-}
-
-private fun DrawScope.drawCommentIcon(center: Offset, iconSize: Float) {
-    val s = iconSize
-    val bubbleW = s
-    val bubbleH = s * 0.78f
-    val topLeft = Offset(center.x - bubbleW / 2f, center.y - bubbleH / 2f - s * 0.08f)
-    drawRoundRect(
-        color = Color.White,
-        topLeft = topLeft,
-        size = Size(bubbleW, bubbleH),
-        cornerRadius = CornerRadius(s * 0.18f, s * 0.18f),
-        style = Stroke(width = s * 0.08f, cap = StrokeCap.Round)
-    )
-    val tail = Path().apply {
-        moveTo(center.x - s * 0.20f, topLeft.y + bubbleH - s * 0.02f)
-        lineTo(center.x - s * 0.30f, topLeft.y + bubbleH + s * 0.24f)
-        lineTo(center.x + s * 0.04f, topLeft.y + bubbleH - s * 0.02f)
-    }
-    drawPath(
-        tail,
-        Color.White,
-        style = Stroke(width = s * 0.08f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-    )
-    drawLine(
-        color = Color.White.copy(alpha = 0.85f),
-        start = Offset(center.x - s * 0.25f, center.y - s * 0.20f),
-        end = Offset(center.x + s * 0.25f, center.y - s * 0.20f),
-        strokeWidth = s * 0.07f,
-        cap = StrokeCap.Round
-    )
-    drawLine(
-        color = Color.White.copy(alpha = 0.85f),
-        start = Offset(center.x - s * 0.25f, center.y - s * 0.02f),
-        end = Offset(center.x + s * 0.12f, center.y - s * 0.02f),
-        strokeWidth = s * 0.07f,
-        cap = StrokeCap.Round
-    )
-}
-
-private fun DrawScope.drawShareIcon(center: Offset, iconSize: Float) {
-    val s = iconSize
-    val left = Offset(center.x - s * 0.32f, center.y)
-    val topRight = Offset(center.x + s * 0.32f, center.y - s * 0.34f)
-    val bottomRight = Offset(center.x + s * 0.32f, center.y + s * 0.34f)
-    val lineColor = Color.White.copy(alpha = 0.90f)
-    drawLine(lineColor, left, topRight, strokeWidth = s * 0.08f, cap = StrokeCap.Round)
-    drawLine(lineColor, left, bottomRight, strokeWidth = s * 0.08f, cap = StrokeCap.Round)
-    listOf(left, topRight, bottomRight).forEach { node ->
-        drawCircle(Color.Black.copy(alpha = 0.35f), radius = s * 0.16f, center = node)
-        drawCircle(
-            color = Color.White,
-            radius = s * 0.16f,
-            center = node,
-            style = Stroke(width = s * 0.07f)
-        )
-    }
-}
-
-/** Step 1: Privacy — accurate privacy statements. */
-@Composable
-private fun PrivacyStep() {
-    OnboardingHeader(
-        title = "Your privacy matters",
-        body = "Scrollivo is built with privacy as a core principle. All data stays on your device."
-    )
-
-    Spacer(modifier = Modifier.height(8.dp))
-
-    OnboardingCard {
-        OnboardingSectionHeading("What we track")
-        Secondary("App open times when Instagram, YouTube, TikTok, Snapchat and Facebook are open, plus optional estimated short-video counts.")
-    }
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    OnboardingCard {
-        OnboardingSectionHeading("What we don't track")
-        Secondary("No messages, comments, videos, screen recordings, passwords or location.")
-    }
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    OnboardingCard {
-        OnboardingSectionHeading("Your data")
-        Secondary("Stored locally. Optional Premium Gmail backup available. Scrollivo has free advertisements to support development.")
-    }
-}
-
-/** Step 2: Permissions — Usage Access required, Short-video counter optional. */
-@Composable
-private fun PermissionsStep(usage: Boolean, counter: Boolean, context: Context) {
-    OnboardingHeader(
-        title = "Enable permissions",
-        body = "Scrollivo needs these to accurately measure your time spent on social feeds."
-    )
-
-    Spacer(modifier = Modifier.height(8.dp))
-
-    // Card 1: Usage Access (required)
-    OnboardingCard {
-        StatusIndicator("Usage Access (required)", usage)
-        Secondary("Lets Scrollivo see which app is open and for how long, so it can measure your time.")
-        if (!usage) {
-            SecondaryButton("Open Usage Access settings", onClick = {
-                openSettings(context, Settings.ACTION_USAGE_ACCESS_SETTINGS)
-            })
-        }
-    }
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    // Card 2: Short-video counter (optional)
-    OnboardingCard {
-        StatusIndicator("Short-video counter (optional)", counter)
-        Secondary("Detects supported short-video feeds to show a floating counter. Counts are estimates; the feature is experimental.")
-        if (!counter) {
-            SecondaryButton("Open Accessibility settings", onClick = {
-                openSettings(context, Settings.ACTION_ACCESSIBILITY_SETTINGS)
-            })
-        }
-    }
-}
-
-/** Step 3: Daily Goals — four-option selection grids for count and time with a live summary. */
-@Composable
-private fun GoalsStep(
-    countSelection: Int,
-    timeSelection: Int,
-    onCountSelect: (Int) -> Unit,
-    onTimeSelect: (Int) -> Unit
-) {
-    OnboardingHeader(
-        title = "Set your daily goals",
-        body = "Choose limits that work for you."
-    )
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    Text("Daily short-video count", style = MaterialTheme.typography.titleSmall, color = Sc.TextSecondary)
-    Spacer(modifier = Modifier.height(8.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            countLimitPresets.take(2).forEachIndexed { index, count ->
-                GoalOptionCard(
-                    label = "${count} videos",
-                    selected = countSelection == index,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onCountSelect(index) }
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            countLimitPresets.drop(2).forEachIndexed { offset, count ->
-                val index = offset + 2
-                GoalOptionCard(
-                    label = "${count} videos",
-                    selected = countSelection == index,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onCountSelect(index) }
-                )
-            }
-        }
-    }
-
-    Spacer(modifier = Modifier.height(24.dp))
-
-    Text("Daily app time", style = MaterialTheme.typography.titleSmall, color = Sc.TextSecondary)
-    Spacer(modifier = Modifier.height(8.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            timeLimitPresets.take(2).forEachIndexed { index, (_, label) ->
-                GoalOptionCard(
-                    label = label,
-                    selected = timeSelection == index,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onTimeSelect(index) }
-                )
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            timeLimitPresets.drop(2).forEachIndexed { offset, (_, label) ->
-                val index = offset + 2
-                GoalOptionCard(
-                    label = label,
-                    selected = timeSelection == index,
-                    modifier = Modifier.weight(1f),
-                    onClick = { onTimeSelect(index) }
-                )
-            }
-        }
-    }
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    // Summary card showing the exact selected values; updates live as selections change.
-    OnboardingCard {
-        Text(
-            text = "Your daily goals",
-            style = MaterialTheme.typography.titleMedium,
-            color = Sc.Lime,
-            fontWeight = FontWeight.Bold
-        )
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = "${countLimitPresets[countSelection]} videos · ${timeLimitPresets[timeSelection].second}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Sc.TextPrimary
-        )
-        Secondary("We'll show a progress indicator when you reach these limits.")
-    }
-}
-
-/** One selectable option card in a daily-goals grid. Selected: lime fill, black text. */
-@Composable
-private fun GoalOptionCard(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) = Box(
-    modifier = modifier
-        .height(56.dp)
-        .clip(RoundedCornerShape(16.dp))
-        .background(if (selected) Sc.Lime else Color(0xFF1B1B1B))
-        .border(BorderStroke(1.dp, if (selected) Sc.Lime else Sc.Track), RoundedCornerShape(16.dp))
-        .clickable(onClick = onClick),
-    contentAlignment = Alignment.Center
-) {
-    Text(
-        text = label,
-        color = if (selected) Sc.Black else Sc.TextPrimary,
-        style = MaterialTheme.typography.titleSmall,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-    )
-}
-
-/** Step 4: Completion — header, illustration and thanks; the single "Go to Home" button lives in the pinned bottom action container. */
-@Composable
-private fun CompletionStep() {
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(24.dp)
-    ) {
-        OnboardingHeader(
-            title = "You're all set!",
-            body = "Your Scrollivo is ready. Start your intentional scrolling journey today."
-        )
-        Spacer(modifier = Modifier.height(12.dp))
-        CheckIllustration()
-        Text(
-            text = "Thanks for setting up Scrollivo!",
-            style = MaterialTheme.typography.titleMedium,
-            color = Sc.TextPrimary
-        )
+        drawPath(path, playColor)
     }
 }
