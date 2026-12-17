@@ -42,7 +42,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val error: StateFlow<String?> = _error
 
     private val today = MutableStateFlow(LocalDate.now())
-    val rangeDays = MutableStateFlow(7)
+    val rangeDays = MutableStateFlow(1)  // FIXED: Changed from 7 to 1 for Today initial view
 
     private fun startMs(d: LocalDate) = DayBoundaries.startOfDayMs(d, zone)
 
@@ -122,7 +122,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 container.coordinator.sync(System.currentTimeMillis())
                 _error.value = null
             } catch (e: Exception) {
-                _error.value = "Couldn't read usage data. Check Usage Access in Settings and try again."
+                _error.value = "Couldn't read usage data. Check Usage Access in Profile to start recording again."
             }
         }
     }

@@ -5,16 +5,18 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.scrollivo.app.domain.Platform
 import com.scrollivo.app.engine.DayPart
+import com.scrollivo.app.engine.DurationBucket
 import com.scrollivo.app.engine.UsageAnalytics
 import java.time.format.TextStyle
 import java.util.Locale
@@ -29,11 +31,14 @@ fun InsightsScreen(vm: MainViewModel) {
     val values = listOf(1, 7, 30)
 
     ScreenScaffold {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            LogoMark(48.dp)
-            Text("Insights", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+        // Title and period selector at the top
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                LogoMark(48.dp)
+                Text("Insights", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+            }
+            Segmented(labels, values.indexOf(days).coerceAtLeast(0)) { vm.rangeDays.value = values[it] }
         }
-        Segmented(labels, values.indexOf(days).coerceAtLeast(0)) { vm.rangeDays.value = values[it] }
 
         val s = stats
         if (s == null) {
@@ -45,6 +50,7 @@ fun InsightsScreen(vm: MainViewModel) {
             return@ScreenScaffold
         }
 
+        // Total Overview Card
         ScrollivoCard {
             Secondary(if (days == 1) "Total today" else "Total, last $days days")
             Text(formatDuration(s.totalMs), style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
@@ -52,6 +58,7 @@ fun InsightsScreen(vm: MainViewModel) {
             if (days > 1) BarChart(s.dailyMs, if (days <= 7) s.days.map { it.dayOfWeek.getDisplayName(TextStyle.NARROW, Locale.getDefault()) } else null)
         }
 
+        // Sessions Card
         ScrollivoCard {
             SectionTitle("Sessions")
             StatRow("Sessions", s.sessionCount.toString())
@@ -59,11 +66,60 @@ fun InsightsScreen(vm: MainViewModel) {
             StatRow("Longest", formatDuration(s.longestSessionMs))
         }
 
+        // Duration Distribution (consolidated - single card)
+        ScrollivoCard {
+            SectionTitle("Duration Distribution")
+            val total = s.durationBuckets.values.sum()
+            if (total > 0) {
+                DurationBucket.entries.forEach { bucket ->
+                    val count = s.durationBuckets[bucket] ?: 0
+                    val pct = (count.toFloat() / total * 100)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            bucket.label,
+                            Modifier.weight(1f),
+                            color = Sc.TextSecondary,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Box(
+                            Modifier
+                                .weight(4f)
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(5.dp))
+                                .background(Sc.SurfaceHigh)
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth((pct / 100f).coerceIn(0f, 1f))
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(Sc.Lime.copy(alpha = 0.8f))
+                            )
+                        }
+                        Text(
+                            "$count (${String.format(Locale.US, "%.0f", pct)}%)",
+                            color = Sc.TextPrimary,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+            } else {
+                Secondary("No session duration data")
+            }
+        }
+
+        // By App Card
         ScrollivoCard {
             SectionTitle("By app")
             Platform.entries.forEach { p -> s.perPlatformMs[p]?.let { StatRow(p.displayName, formatDuration(it)) } }
         }
 
+        // Time of Day Card
         ScrollivoCard {
             SectionTitle("Time of day")
             DayPart.entries.forEach { part ->
@@ -74,17 +130,32 @@ fun InsightsScreen(vm: MainViewModel) {
             Secondary("Morning 5–12 · Afternoon 12–17 · Evening 17–22 · Night 22–5")
         }
 
+        // Hourly Trend Card (fixed 24-bar vertical chart)
+        ScrollivoCard {
+            SectionTitle("Hourly Trend")
+            HourlyTrendChart(s.hourlyMs)
+        }
+
+        // Peak Scrolling Hours Card
+        ScrollivoCard {
+            SectionTitle("Peak Scrolling Hours")
+            PeakHoursCard(s.peakHours, s.totalMs)
+        }
+
+        // Short Videos Card (with Estimated badge)
         if (counts.isNotEmpty()) ScrollivoCard {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) { SectionTitle("Short videos"); Tag("Estimated") }
             Platform.entries.forEach { p -> counts[p]?.let { StatRow(p.displayName, it.toString(), Sc.Lime) } }
             StatRow("Total", counts.values.sum().toString(), Sc.Lime)
         }
 
-        UsageAnalytics.pattern(s)?.let { p ->
+        // Behavioural Insight Card
+        val pattern = UsageAnalytics.patternEnhanced(s) ?: UsageAnalytics.pattern(s)
+        if (pattern != null) {
             ScrollivoCard {
                 Secondary("Pattern (descriptive label, not a diagnosis)")
-                Text(p.name, color = Sc.Lime, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                Secondary(p.rule)
+                Text(pattern.name, color = Sc.Lime, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                Secondary(pattern.rule)
             }
         }
     }

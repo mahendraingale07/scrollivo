@@ -53,8 +53,13 @@ fun LogoMark(size: Dp = 40.dp) {
 
 @Composable
 fun ScreenScaffold(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxSize().background(Sc.Black).statusBarsPadding()
-        .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+    Modifier
+        .fillMaxSize()
+        .background(Sc.Black)
+        .statusBarsPadding()
+        .navigationBarsPadding()
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = 20.dp, vertical = 16.dp),
     verticalArrangement = Arrangement.spacedBy(16.dp),
     content = content
 )
@@ -172,11 +177,16 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit) = R
 }
 
 fun formatDuration(ms: Long): String {
-    val totalMin = ms / 60_000
+    if (ms <= 0) return "0m"
+    val totalSec = ms / 1000
+    val totalMin = totalSec / 60
+    val hours = totalMin / 60
+    val minutes = totalMin % 60
+    val seconds = totalSec % 60
     return when {
-        ms < 60_000 -> "0m"
-        totalMin < 60 -> "${totalMin}m"
-        else -> "${totalMin / 60}h ${"%02d".format(totalMin % 60)}m"
+        totalMin < 1 -> if (seconds < 10) "0s" else "${seconds}s"
+        hours < 1 -> if (seconds == 0L) "${totalMin}m" else "${totalMin}m ${seconds}s"
+        else -> if (minutes == 0L && seconds == 0L) "${hours}h" else "${hours}h ${minutes}m"
     }
 }
 
