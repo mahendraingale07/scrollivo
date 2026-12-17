@@ -64,9 +64,9 @@ class UsageThemeTest {
     @Test fun usageAccentColorsMatchSpecHexes() {
         // AccentNormal is Lime (0xFF8FBF45), other accents unchanged per design spec
         assertEquals(0xFF8FBF45.toInt(), UsageThemeResolver.fromPercentage(0f).accent.toArgb())
-        assertEquals(0xFFE6B83F.toInt(), UsageThemeResolver.fromPercentage(90f).accent.toArgb())
-        assertEquals(0xFFF59B36.toInt(), UsageThemeResolver.fromPercentage(120f).accent.toArgb())
-        assertEquals(0xFFFF777D.toInt(), UsageThemeResolver.fromPercentage(180f).accent.toArgb())
-        assertEquals(0xFFFF4658.toInt(), UsageThemeResolver.fromPercentage(250f).accent.toArgb())
+        assertEquals(0xFFC5B078.toInt(), UsageThemeResolver.fromPercentage(90f).accent.toArgb())
+        assertEquals(0xFFC58F68.toInt(), UsageThemeResolver.fromPercentage(120f).accent.toArgb())
+        assertEquals(0xFFBC7D7D.toInt(), UsageThemeResolver.fromPercentage(180f).accent.toArgb())
+        assertEquals(0xFFA95F68.toInt(), UsageThemeResolver.fromPercentage(250f).accent.toArgb())
     }
 }

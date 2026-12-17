@@ -1,31 +1,63 @@
-## 2026-12-15 (Homepage redesign — Round 3 implementation and verification):
+## 2026-12-15 (Homepage redesign — Round 3 implementation and colour palette update):
 - `:app:testDebugUnitTest :app:assembleDebug` — succeeded this run: 146 passed, 0 skipped, 0 failed; debug APK builds cleanly.
+- **Colour palette updated to Option B – Earthy & Quiet**: Replaced four usage accent colours while preserving AccentNormal (#8FBF45 unchanged). New palette:
+  - AccentNormal: #8FBF45 (unchanged, approved)
+  - AccentApproaching: #C5B078 (was #FFE6B83F)
+  - AccentTargetReached: #C58F68 (was #FFF59B36)
+  - AccentOveruse: #BC7D7D (was #FFFF777D)
+  - AccentHeavyOveruse: #A95F68 (was #FFFF4658)
 - Homepage redesign implemented in `HomeScreen.kt`:
   - **Header**: Logo, "Scrollivo" title, "Track. Understand. Take Control." tagline, Settings icon (no bell - no notifications exist)
   - **Greeting**: Time-based "Good morning/afternoon/evening" + "Make today intentional." with lime vertical accent
   - **Hero card**:
-    - Circular ring enlarged to 120dp diameter (square column + 120dp ring) to match Daily Target ring; stroke 12dp
-    - Play icon enlarged to 24dp (was 20dp)
-    - Count font `headlineLarge` 40.sp matching percentage prominence (was `headlineSmall` 24sp); percentage also `headlineLarge`
-    - Count / arc / play icon colored with usage accent instead of white
+    - Circular ring 120dp diameter (square column + 120dp ring) to match Daily Target ring
+    - No play icon inside ring (removed per latest request)
+    - Count font `headlineLarge` 40.sp matching percentage prominence
+    - Count / arc / play icon coloured with usage accent instead of white
     - Dark grey track `#303030` preserved; rounded stroke ends (`StrokeCap.Round`) preserved
-    - **Bottom progress bar hidden entirely** — progress is shown on the ring instead; no bar visible at all (when counter is off or on)
+    - **Bottom progress bar hidden entirely** — progress is shown on the ring instead; no bar visible at all
     - **"Set up counter" button changed to PrimaryButton** (filled lime)
-    - No Estimated badge on hero card per user request (Round 2)
+    - No Estimated badge on hero card per user request
   - **Platform Activity**: Five platform tiles with real counts from Room — gated on counter permission (`counterOn`); hidden until counter permission is granted
-    - Active tile highlighted with `accentColor` (videoUsage.accent — the 5-color theme) for border, background alpha, and count text — matches hero ring color instead of fixed lime
+    - Active tile highlighted with `accentColor` (videoUsage.accent — one of the 5 earthy tones) for border, background alpha, and count text
     - Top-count platform tracked consistently across tiles
-    - No Estimated badge per user request (Round 2)
-  - **Daily Target card**: Ring enlarged to 120dp with outer Box 120dp (was 106dp ring / 96dp Box) so duration text fits without overlap; left section enlarged
-    - "Daily Target" label: titleSmall (was labelMedium)
-    - "2h" limit text: headlineLarge bold (was headlineSmall) — matches counter percentage size
-    - "Xm left"/over text: bodyMedium SemiBold (was bodySmall)
-    - Ring duration text: headlineMedium bold (was bodyLarge)
+    - No Estimated badge per user request
+  - **Daily Target card**: Ring 120dp with outer Box 120dp; left section enlarged
+    - "Daily Target" label: titleSmall
+    - "Xh" limit text: headlineLarge bold
+    - "Xm left"/over text: bodyMedium SemiBold
+    - Ring duration text: headlineMedium bold
     - Spacing between sections: 16.dp
   - **Today's Insight card**: Box background 44dp; icon 24dp
   - All statistics use actual ViewModel state (Room database flows) — no hardcoded values
   - Permission-state branching: counter permission (`counterOn`) gates Platform Activity; usage access (`hasAccess`) gates "Enable usage access" button
   - No INTERNET permission or analytics SDKs added — project remains local-first
-- **Hero ring oval fix**: `ShortVideosHeroCard` column now uses `Modifier.width(120.dp).height(120.dp)` (square) and `ProgressRing size=120.dp`, matching the Daily Target ring's `Box(Modifier.size(120.dp))` + `size=120.dp`. Previously the column was `width(120.dp)` with `size=132.dp`, causing an oval render.
+- Usage theme colour update (Option B – Earthy & Quiet):
+  - AccentNormal: #8FBF45 (unchanged, approved)
+  - AccentApproaching: #C5B078 (was #FFE6B83F)
+  - AccentTargetReached: #C58F68 (was #FFF59B36)
+  - AccentOveruse: #BC7D7D (was #FFFF777D)
+  - AccentHeavyOveruse: #A95F68 (was #FFFF4658)
+  - All percentage thresholds preserved (0–79%, 80–99%, 100–124%, 125–199%, 200%+)
+  - All 146 unit tests pass including `UsageThemeTest > usageAccentColorsMatchSpecHexes`
 - All existing unit tests pass (146 passed, 0 skipped, 0 failed)
 - Build succeeds with no errors
+
+## 2026-12-15 (Homepage final UI refinement — Phase 2):
+- `:app:assembleDebug` — succeeded; `:app:testDebugUnitTest` — succeeded this run: 146 passed, 0 skipped, 0 failed (all test classes executed, incl. `CounterAndAnalyticsTest`, `DayAndSummaryTest`, `UsageThemeTest`).
+- Phase 2 homepage refinements implemented in `HomeScreen.kt` only (no color changes — Earthy & Quiet palette kept as instructed; no engines/services/DB/navigation/other screens touched):
+  - **Hero ring stroke**: reduced 12dp → 10.2dp (≈15% reduction); ring size and column 120dp square unchanged; play icon remains absent; horizontal progress bar remains absent.
+  - **Hero count/percentage/status colours**: count, ring arc, and status pill use the dynamic usage-status accent (`videoUsage.accent`) instead of fixed text colours; percentage text now uses `videoUsage.accent` (was `Sc.TextPrimary`).
+  - **Target text in hero**: split into a secondary "Target:" label (labelMedium, TextSecondary) and a larger bold "$countGoal videos" (titleMedium, SemiBold) so the number is prominent; percentage (uncapped, real data) shown alongside; status pill still gated on non-neutral usage.
+  - **State A (counter permission unavailable)**: hero ring shows "—" instead of a confirmed "0"; count text uses secondary grey; percentage is replaced with "Counter unavailable"; status pill hidden. Platform Activity section remains hidden (counter permission off). "Set up counter" button remains (onOpenProfile → profile permissions). Platform cards remain hidden with no counts.
+  - **Platform Activity total**: "Total: N videos" now uses `titleMedium` SemiBold (same size/weight as the "Platform Activity" section title); chevron unchanged.
+  - **Daily Target**: left column no longer uses `weight(1f)`; a `Spacer(Modifier.weight(1f))` added before the ring column, so the vertical divider follows the text and the ring sits beside it with no large middle gap. Ring stroke stays 10dp; ring diameter unchanged (120dp).
+  - **Today's Insight card**: unchanged (compact icon container, "Today's Insight", real insight text, chevron).
+  - Reference screenshot colors (old reds/greens) deliberately NOT adopted per user instruction: current Earthy & Quiet palette retained.
+
+## 2026-12-15 (Homepage incremental Phase 2b refinement):
+- `:app:assembleDebug` — succeeded; `:app:testDebugUnitTest` — succeeded this run: all 127 test classes passed (incl. `UsageThemeTest` 6/6, `CounterAndAnalyticsTest` 7/7, `ShortVideoTrackingRegressionTest` 24/24).
+- Incremental Phase 2b fixes applied to `HomeScreen.kt`:
+  - **"Set up counter" button**: now opens system Accessibility settings directly via `openSettings(ctx, Settings.ACTION_ACCESSIBILITY_SETTINGS)` instead of routing through Profile tab → `onOpenProfile()`. Uses the same `openSettings` helper already present in `ProfileScreen.kt`/`PermissionsCard` which gracefully falls back to `ACTION_SETTINGS` if `ACTION_ACCESSIBILITY_SETTINGS` is unavailable.
+  - **Daily Target ring stroke**: reduced from 10dp to 9dp (−10%) to make screen-time timing slightly less prominent inside the circle; ring diameter unchanged at 120dp; all other Daily Target layout unchanged.
+- All counts always labelled "Estimated" per CLAUDE.md — badge removed in Phase 1 per user request; current state preserved (no badge on Home).
