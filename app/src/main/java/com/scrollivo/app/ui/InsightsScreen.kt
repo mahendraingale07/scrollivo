@@ -82,8 +82,8 @@ private fun todayContent(s: RangeStats, rangeCounts: Map<Platform, Int>) {
         TodaySummaryCard(s)
         ShortVideosCard(rangeCounts)
         ByAppCard(s)
-        SessionsCard(s) // MOVED ABOVE TimeOfDayCard
         TimeOfDayCard(s)
+        SessionsCard(s) // Second last card
         TodayInsightCard(s)
     }
 }
@@ -95,8 +95,8 @@ private fun weekContent(s: RangeStats, rangeCounts: Map<Platform, Int>) {
         WeeklyUsageChartCard(s)
         ShortVideosCard(rangeCounts)
         ByAppCard(s)
-        SessionsCard(s)
         TimeOfDayCard(s)
+        SessionsCard(s) // Second last card
         WeeklyInsightCard(s)
     }
 }
@@ -121,9 +121,9 @@ private fun monthContent(s: RangeStats, rangeCounts: Map<Platform, Int>) {
         ShortVideosCard(rangeCounts)
         ByAppCard(s)
         TimeOfDayCard(s)
-        MonthlyUsageChartCard(s) // MOVED BELOW TimeOfDayCard
-        SessionsCard(s)
+        MonthlyUsageChartCard(s)
         MoreInsightsCard(s)
+        SessionsCard(s) // Second last card
         MonthlyInsightCard(s)
     }
 }
@@ -218,7 +218,6 @@ private fun SessionsCard(stats: RangeStats) {
                 Text("${stats.sessionCount} sessions", color = Sc.TextPrimary, fontWeight = FontWeight.SemiBold)
                 Text(formatDuration(stats.totalMs), color = Sc.TextSecondary)
             }
-            Secondary("Session details are available in the Sessions screen.")
         } else {
             Secondary("No sessions recorded in this period.")
         }
@@ -484,21 +483,7 @@ fun MonthlyInsightCard(s: RangeStats) {
 fun TimeOfDayCard(stats: RangeStats) {
     ScrollivoCard {
         SectionTitle("Time of day")
-        // Tooltip area showing time ranges for all day parts
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // Tooltip header with time range info
-            Box(Modifier
-                .fillMaxWidth()
-                .height(24.dp)
-                .background(Sc.Lime.copy(alpha = 0.15f))
-                .padding(vertical = 4.dp, horizontal = 8.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Time ranges", color = Sc.Lime, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodySmall)
-                    Text("Tap for details", color = Sc.TextSecondary, style = MaterialTheme.typography.bodySmall)
-                }
-            }
-
             DayPart.entries.forEach { part ->
                 val ms = stats.dayPartMs[part] ?: 0L
                 val pct = if (stats.totalMs > 0) ms.toFloat() / stats.totalMs else 0f
@@ -525,10 +510,10 @@ fun TimeOfDayCard(stats: RangeStats) {
 
 // Helper property for time range tooltip text on DayPart
 private val DayPart.timeRangeTooltip get() = when (this) {
-    DayPart.MORNING -> "6am - 12pm"
-    DayPart.AFTERNOON -> "12pm - 6pm"
-    DayPart.EVENING -> "6pm - 10pm"
-    DayPart.NIGHT -> "10pm - 6am"
+    DayPart.MORNING   -> "6am – 12pm"
+    DayPart.AFTERNOON -> "12pm – 6pm"
+    DayPart.EVENING   -> "6pm – 10pm"
+    DayPart.NIGHT     -> "10pm – 6am"
 }
 
 @Composable
