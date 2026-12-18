@@ -8,6 +8,7 @@ import com.scrollivo.app.data.CounterAccess
 import com.scrollivo.app.data.SessionEntity
 import com.scrollivo.app.data.SettingsState
 import com.scrollivo.app.data.UsageAccess
+import com.scrollivo.app.data.ShortCountEntity
 import com.scrollivo.app.domain.ActivityClass
 import com.scrollivo.app.domain.DailySummary
 import com.scrollivo.app.domain.Platform
@@ -99,11 +100,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val rangeCounts: StateFlow<Map<Platform, Int>> =
-        combine(rangeDays, today) { n, d -> d.minusDays(n - 1L).toString() }
-            .flatMapLatest { countDao.observeSince(it) }
-            .map { rows ->
+        combine(rangeDays, today) { n, d -> d.minusDays(n - 1L) to d }
+            .flatMapLatest { (start, end) ->
+                countDao.observeBetween(start.toString(), end.toString())
+            }
+            .map { rows: List<ShortCountEntity> ->
                 rows.groupBy { it.platform }.mapNotNull { (name, list) ->
-                    Platform.entries.firstOrNull { it.name == name }?.let { it to list.sumOf { r -> r.count } }
+                    Platform.entries.firstOrNull { it.name == name }?.let { it to list.sumOf { r: ShortCountEntity -> r.count } }
                 }.toMap()
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
