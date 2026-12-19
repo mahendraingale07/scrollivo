@@ -1,3 +1,11 @@
+## 2026-12-19 (Profile Settings targeted corrections)
+- `:app:testDebugUnitTest assembleDebug` — succeeded; 155 tests passed, 0 skipped, 0 failed.
+- Reinstalled the debug APK on device `a72ed41b`.
+- Verified Supported Apps dynamically sorts installed apps first while retaining the predefined order; all five apps remain listed with independent Supported and installation badges.
+- Verified the Privacy card opens the Privacy details screen and the About card opens its details screen with the installed version name.
+- Verified Privacy details describe local records, estimated counting, and data sharing based on current implementation.
+- Usage Access now has no Required badge; Short-video Counter retains its Optional badge. Existing permission status source and settings buttons were left intact.
+
 ## 2026-12-16 (InsightsScreen redesign — Premium dark-mode digital-wellbeing analytics dashboard):
 - `:app:assembleDebug` — succeeded
 - `:app:testDebugUnitTest` — succeeded this run: 146 passed, 0 skipped, 0 failed
@@ -76,6 +84,20 @@
   - Over 1 hour returns "Nh Nm" format (e.g., "1h 32m", "5h 45m")
   - Never includes seconds - all durations rounded down to minutes
 - **Test scenarios covered**: boundary values, negative inputs, seconds truncation, exact hours, multi-hour durations
+
+## 2026-12-19 (Profile permissions controls refinement)
+- `:app:testDebugUnitTest assembleDebug` — succeeded; 155 tests completed, 0 failed.
+- Deployed to Android device `a72ed41b`; verified the Profile tab has no Settings toolbar or back button.
+- Verified disabled permissions show full-width settings buttons and enabled permissions show status only, with no row navigation or chevron. After opening Accessibility settings, the returned status showed Enabled and its button was removed.
+
+## 2026-12-19 (Profile / Settings redesign)
+- `:app:testDebugUnitTest assembleDebug` — succeeded this run; 155 tests completed, 0 failed.
+- Deployed `com.scrollivo.app` to Android device `a72ed41b` and reviewed the Settings screen and scroll behavior.
+- Verified live permission labels (Usage Access: Enabled; Short-video Counter: Disabled), all five supported app rows, independent Supported and installation badges, app icons, and fixed bottom navigation.
+- Device package results were dynamic: Instagram, YouTube, Snapchat, and Facebook Installed; TikTok Not installed.
+- Verified the app list and Floating Counter remain inside the scrollable region with the bottom navigation fixed.
+- Floating Counter continues to update the existing `AppSettings.overlayEnabled` preference through `MainViewModel`; a toggle round-trip was not retested after the device disconnected during review.
+- Delete confirmation UI was reviewed; destructive database deletion was not triggered on the device.
 
 ## 2026-12-19 (Shared tab header and Goals spacing refinement)
 - `:app:assembleDebug` — succeeded this run.

@@ -28,6 +28,8 @@ private object Route {
     const val BRAIN = "brain"
     const val GOALS = "goals"
     const val PROFILE = "profile"
+    const val PRIVACY = "privacy"
+    const val ABOUT = "about"
     const val LAB = "lab"
 }
 
@@ -85,7 +87,16 @@ fun ScrollivoNav(vm: MainViewModel = viewModel()) {
             composable(Route.INSIGHTS) { InsightsScreen(vm) }
             composable(Route.BRAIN) { BrainScreen() }
             composable(Route.GOALS) { GoalsScreen(vm) }
-            composable(Route.PROFILE) { ProfileScreen(vm) { nav.navigate(Route.LAB) } }
+            composable(Route.PROFILE) {
+                ProfileScreen(
+                    vm = vm,
+                    onOpenLab = { nav.navigate(Route.LAB) },
+                    onOpenPrivacy = { nav.navigate(Route.PRIVACY) },
+                    onOpenAbout = { nav.navigate(Route.ABOUT) }
+                )
+            }
+            composable(Route.PRIVACY) { PrivacyDetailsScreen { nav.popBackStack() } }
+            composable(Route.ABOUT) { AboutDetailsScreen { nav.popBackStack() } }
             composable(Route.LAB) { LabScreen { nav.popBackStack() } }
         }
     }
