@@ -37,20 +37,12 @@ fun GoalsScreen(vm: MainViewModel) {
     val usedMs = summary?.totalMs ?: 0L
 
     ScreenScaffold {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LogoMark(40.dp)
-                Text(
-                    "Goals",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = Sc.TextPrimary
-                )
-            }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TabHeader("Goals")
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     "Set your daily limits for short videos and total time.",
@@ -85,8 +77,6 @@ fun GoalsScreen(vm: MainViewModel) {
             isTimeLimit = false
         )
 
-        Spacer(Modifier.height(8.dp))
-
         // Daily Time Limit Card
         GoalLimitCard(
             title = "Daily Time Limit",
@@ -101,43 +91,32 @@ fun GoalsScreen(vm: MainViewModel) {
             isTimeLimit = true
         )
 
-        Spacer(Modifier.height(8.dp))
+        AppliesToCard()
+        GoalInfoCard()
+    }
+}
 
-        // Reminder Card
-        ScrollivoCard {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                GoalIconContainer(size = 40.dp) {
-                    Icon(Icons.Default.Notifications, null, tint = Sc.Lime, modifier = Modifier.size(24.dp))
-                }
-                Text("When You Reach a Goal", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-            }
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Scrollivo never blocks your apps. You'll see a friendly reminder and stay in control.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Sc.TextSecondary
-            )
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        // App Coverage Icons
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Text("Limits apply to: ", color = Sc.TextPrimary, style = MaterialTheme.typography.bodySmall)
-            Spacer(Modifier.width(8.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                AppIcon(R.drawable.ic_instagram)
-                AppIcon(R.drawable.ic_youtube)
-                AppIcon(R.drawable.ic_tiktok)
-                AppIcon(R.drawable.ic_snapchat)
-                AppIcon(R.drawable.ic_facebook)
+@Composable
+private fun GoalInfoCard() {
+    ScrollivoCard {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Icon(Icons.Default.Notifications, null, tint = Sc.Lime, modifier = Modifier.size(40.dp))
+            Box(Modifier.width(1.dp).height(64.dp).background(Sc.Outline))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("When you reach a goal", color = Sc.TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text("Scrollivo never blocks your apps. You'll see a friendly reminder and stay in control.", color = Sc.TextSecondary, style = MaterialTheme.typography.bodySmall)
             }
         }
-        Spacer(Modifier.height(32.dp))
+    }
+}
+
+@Composable
+private fun AppliesToCard() {
+    ScrollivoCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("Limits apply to:", color = Sc.TextPrimary, style = MaterialTheme.typography.bodyMedium)
+            listOf(R.drawable.ic_instagram, R.drawable.ic_youtube, R.drawable.ic_tiktok, R.drawable.ic_snapchat, R.drawable.ic_facebook).forEach { AppIcon(it) }
+        }
     }
 }
 
@@ -180,15 +159,13 @@ fun GoalLimitCard(
     var showCustomDialog by remember { mutableStateOf(false) }
     val isCustom = currentLimit !in presets
 
-    ScrollivoCard {
+    ScrollivoCard(modifier = Modifier, horizontalPadding = 18.dp, verticalPadding = 16.dp) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             GoalIconContainer(size = 40.dp) {
                 Icon(icon, null, tint = Sc.Lime, modifier = Modifier.size(24.dp))
             }
             Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
         }
-        Spacer(Modifier.height(12.dp))
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -206,7 +183,7 @@ fun GoalLimitCard(
                 modifier = Modifier.weight(1f)
             ) { showCustomDialog = true }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(0.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -216,7 +193,7 @@ fun GoalLimitCard(
             Text(statusLabel, color = Sc.TextPrimary, style = MaterialTheme.typography.bodyMedium)
             Text(statusValue, color = Sc.TextPrimary, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.bodyMedium)
         }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(0.dp))
 
         LimeProgressBar(progress)
     }

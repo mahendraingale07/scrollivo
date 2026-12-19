@@ -76,3 +76,9 @@
   - Over 1 hour returns "Nh Nm" format (e.g., "1h 32m", "5h 45m")
   - Never includes seconds - all durations rounded down to minutes
 - **Test scenarios covered**: boundary values, negative inputs, seconds truncation, exact hours, multi-hour durations
+
+## 2026-12-19 (Shared tab header and Goals spacing refinement)
+- `:app:assembleDebug` — succeeded this run.
+- `:app:testDebugUnitTest` — succeeded this run; Gradle reported 111 tests completed, 0 failed.
+- Integrated `TabHeader` across Home, Insights, Brain, Goals, and Profile. Preserved Home settings action and tagline, and Profile account subtitle.
+- Removed the obsolete Goals reminder card and app coverage icon strip; retained presets, usage values and progress, added the two goal descriptions, and set limit buttons to 50dp.

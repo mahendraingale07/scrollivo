@@ -51,12 +51,9 @@ fun ProfileScreen(vm: MainViewModel, onOpenLab: () -> Unit) {
     var confirmDelete by remember { mutableStateOf(false) }
 
     ScreenScaffold {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            LogoMark(48.dp)
-            Column {
-                Text("Scrollivo User", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-                Secondary("Guest mode · data stays on this device")
-            }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TabHeader("Profile")
+            Secondary("Guest mode · data stays on this device")
         }
 
         PermissionsCard(vm)

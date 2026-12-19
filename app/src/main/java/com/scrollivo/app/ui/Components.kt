@@ -53,6 +53,24 @@ fun LogoMark(size: Dp = 40.dp) {
 }
 
 @Composable
+fun TabHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    trailing: @Composable (() -> Unit)? = null
+) {
+    Row(modifier.fillMaxWidth().defaultMinSize(minHeight = 56.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        LogoMark(40.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = Sc.TextSecondary) }
+        }
+        trailing?.invoke()
+    }
+}
+
+@Composable
 fun ScreenScaffold(content: @Composable ColumnScope.() -> Unit) = Column(
     Modifier
         .fillMaxSize()
@@ -60,17 +78,23 @@ fun ScreenScaffold(content: @Composable ColumnScope.() -> Unit) = Column(
         .statusBarsPadding()
         .navigationBarsPadding()
         .verticalScroll(rememberScrollState())
-        .padding(horizontal = 20.dp, vertical = 16.dp),
-    verticalArrangement = Arrangement.spacedBy(16.dp),
+        .padding(horizontal = 20.dp, vertical = 8.dp),
+    verticalArrangement = Arrangement.spacedBy(12.dp),
     content = content
 )
 
 @Composable
-fun ScrollivoCard(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
+fun ScrollivoCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    horizontalPadding: Dp = 18.dp,
+    verticalPadding: Dp = 18.dp,
+    content: @Composable ColumnScope.() -> Unit
+) {
     val colors = CardDefaults.cardColors(containerColor = Sc.Surface)
     val shape = RoundedCornerShape(22.dp)
     val border = BorderStroke(1.dp, Sc.Outline)
-    val inner: @Composable ColumnScope.() -> Unit = { Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
+    val inner: @Composable ColumnScope.() -> Unit = { Column(Modifier.padding(horizontal = horizontalPadding, vertical = verticalPadding), verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
     if (onClick != null) Card(onClick = onClick, modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, border = border, content = inner)
     else Card(modifier = modifier.fillMaxWidth(), shape = shape, colors = colors, border = border, content = inner)
 }

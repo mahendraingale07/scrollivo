@@ -51,10 +51,7 @@ fun InsightsScreen(vm: MainViewModel) {
 
     ScreenScaffold {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                LogoMark(48.dp)
-                Text("Insights", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = Sc.TextPrimary)
-            }
+            TabHeader("Insights")
             Segmented(labels, selectedIndex) { vm.rangeDays.value = values[it] }
         }
 

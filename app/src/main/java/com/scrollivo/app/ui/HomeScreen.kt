@@ -75,7 +75,11 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
 
     ScreenScaffold {
         // ---- Header
-        HomeHeader(onOpenProfile = onOpenProfile)
+        TabHeader("Scrollivo", subtitle = "Track. Understand. Take Control.") {
+            IconButton(onClick = onOpenProfile) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Sc.TextSecondary)
+            }
+        }
 
         // ---- Greeting
         GreetingSection(greeting = greeting)
