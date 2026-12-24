@@ -66,6 +66,9 @@ abstract class ShortCountDao {
     @Query("SELECT * FROM short_counts WHERE dateKey >= :fromKey")
     abstract fun observeSince(fromKey: String): Flow<List<ShortCountEntity>>
 
+    @Query("SELECT * FROM short_counts WHERE dateKey >= :fromKey AND dateKey <= :toKey")
+    abstract fun observeBetween(fromKey: String, toKey: String): Flow<List<ShortCountEntity>>
+
     @Query("DELETE FROM short_counts") abstract suspend fun deleteAll()
 }
 

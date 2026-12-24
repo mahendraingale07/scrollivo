@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.scrollivo.app.R
 import com.scrollivo.app.domain.Platform
 import com.scrollivo.app.ui.theme.usage.UsageThemeProvider
 import com.scrollivo.app.ui.theme.usage.UsageColorScheme
@@ -75,7 +74,11 @@ fun HomeScreen(vm: MainViewModel, onOpenGoals: () -> Unit, onOpenBrain: () -> Un
 
     ScreenScaffold {
         // ---- Header
-        HomeHeader(onOpenProfile = onOpenProfile)
+        TabHeader("Scrollivo", subtitle = "Track. Understand. Take Control.") {
+            IconButton(onClick = onOpenProfile) {
+                Icon(Icons.Default.Settings, contentDescription = "Settings", tint = Sc.TextSecondary)
+            }
+        }
 
         // ---- Greeting
         GreetingSection(greeting = greeting)
@@ -297,7 +300,7 @@ private fun PlatformTile(
     accentColor: Color,
     modifier: Modifier = Modifier
 ) {
-    val logo = platformLogo(platform)
+    val logo = platformIconResource(platform)
 
     Column(
         modifier
@@ -410,10 +413,3 @@ private fun TodayInsightCard(text: String, onOpenBrain: () -> Unit) {
     }
 }
 
-private fun platformLogo(platform: Platform): Int = when (platform) {
-    Platform.INSTAGRAM -> R.drawable.ic_instagram
-    Platform.YOUTUBE -> R.drawable.ic_youtube
-    Platform.TIKTOK -> R.drawable.ic_tiktok
-    Platform.SNAPCHAT -> R.drawable.ic_snapchat
-    Platform.FACEBOOK -> R.drawable.ic_facebook
-}
